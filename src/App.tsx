@@ -1,9 +1,13 @@
 import { useCallback, useState } from 'react'
+import { ColorPicker } from './components/ColorPicker'
+import { Everyday } from './components/Everyday'
+import { Features } from './components/Features'
 import { Footer } from './components/Footer'
 import { Hero } from './components/Hero'
+import { Lifestyle } from './components/Lifestyle'
 import { Loader } from './components/Loader'
 import { Nav } from './components/Nav'
-import { NextSection } from './components/NextSection'
+import { Services } from './components/Services'
 import { Stage } from './components/Stage'
 import { useScrollMemory } from './lib/useScrollMemory'
 import { useSmoothScroll } from './lib/useSmoothScroll'
@@ -44,7 +48,11 @@ export default function App() {
         >
           <Hero play={formed} skipIntro={skipIntro} />
         </Stage>
-        <NextSection />
+        <Lifestyle visible={ready} />
+        <Features />
+        <Everyday />
+        <ColorPicker />
+        <Services />
       </main>
       <Footer />
     </>

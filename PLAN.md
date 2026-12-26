@@ -6,8 +6,8 @@ One phase at a time. Each phase ends with a clean build, a running dev server, a
 | --- | --- | --- |
 | 1. 3D hero | Setup, config file, thin nav, loader, headphone with entrance and float, studio lighting, rim light, floor reflection, price and Buy | Done |
 | 2. Particles | ~8,000 GPU particles form the brand name behind the headphone, then crossfade to sharp gradient text | Done |
-| 3. Scroll story | Pinned canvas, three scrubbed steps (Peach, Lilac, Cream), part recoloring, tinted floor glow | Ready for review |
-| 4. Content | Feature slider, video into three columns, ring slot, five tall cards, color picker, service cards, footer | |
+| 3. Scroll story | Pinned canvas, three scrubbed steps (Peach, Lilac, Cream), part recoloring, tinted floor glow | Done |
+| 4. Content | Feature slider, video into three columns, ring slot, five tall cards, color picker, service cards, footer | Built except the three columns under the video; ready for review |
 | 5. Sound ring | Shader ring, gradient headline, two stats | |
 | 6. Mobile, speed, launch | 360px layout, off-screen pausing, accessibility, WebGL fallback, SEO, deploy steps | |
 

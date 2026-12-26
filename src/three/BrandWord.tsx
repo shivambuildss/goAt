@@ -102,7 +102,10 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
   const compact = useIsCompact()
   const reduced = useReducedMotion()
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
-  const size = useThree((s) => s.size)
+  // Separate numbers, so the word is not rebuilt when only the canvas position changes
+  const width = useThree((s) => s.size.width)
+  const height = useThree((s) => s.size.height)
+  const size = useMemo(() => ({ width, height }), [width, height])
   const dpr = useThree((s) => s.viewport.dpr)
   const [fontReady, setFontReady] = useState(false)
   const group = useRef<THREE.Group>(null)

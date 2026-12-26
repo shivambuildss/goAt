@@ -37,13 +37,19 @@ Use the latest mutually compatible versions. GSAP is the animation library here;
 - The brand word lives in the main canvas on layer 1, behind the headphone and hidden from the floor reflection. Particles and sharp text share one layout (`wordLayout.ts`).
 - Intro: particles form the goat icon, hold 0.8s, then morph into the word. The whole intro stays under 4 seconds (`particles.seconds`).
 - The icon shape lives in `src/lib/brandIcon.ts` (nav, footer, particles). `public/favicon.svg` is a copy: change both.
+- The color picker has its own small canvas (`PickerScene.tsx`). Both canvases stop drawing off screen.
+- `feature-*`, `card-*` and `finish-*` WebP files in `public/media` are renders of this model with a transparent background (`card-battery` is a still from the user's video). Re-render them if the model changes.
 - No remote HDRIs: lighting is built from Lightformers.
 - Do not set React state inside `useFrame`; mutate refs.
 
 ## Motion rules
 
 - Lenis and ScrollTrigger stay in sync through `src/lib/useSmoothScroll.ts`. Never start a second Lenis or rAF loop.
-- The scroll story is one timeline in `src/lib/useStory.ts`. It writes `storyState`; the scene reads it each frame. The canvas is pinned with CSS sticky. Do not add other scroll-driven values outside it.
+- The scroll story is one timeline in `src/lib/useStory.ts`. It writes `storyState`; the scene reads it each frame. The canvas is pinned with CSS sticky. Do not add other scroll-driven values for the 3D scene outside it.
+- Other pinned sections (`Lifestyle.tsx`) use their own timeline with the shared `src/lib/followScroll.ts`.
+- `lifestyle.mp4` never autoplays: scroll position sets its time. It is 48 fps with a key frame every 4 frames, so seeking stays smooth. Its poster must be its first frame.
+- Entrances: mark elements `data-rise` and call `useReveal(root)`. The slider timer and slide moves are CSS.
+- Wheel sensitivity lives in `scrolling` in config; story speed in `story.scroll`.
 - Never import three.js into files used by the page shell; the 3D scene is a separate, lazy chunk.
 - Use `useGSAP` so animations clean up. Animate transform and opacity only.
 - Scroll-driven motion must be smooth in both directions.

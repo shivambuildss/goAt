@@ -2,6 +2,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import { useEffect, useRef } from 'react'
+import { scrolling } from '../config'
 import { useReducedMotion } from './useMediaQuery'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -17,7 +18,12 @@ export function useSmoothScroll(locked: boolean) {
 
   useEffect(() => {
     if (reduced) return
-    const lenis = new Lenis({ autoRaf: false, anchors: true })
+    const lenis = new Lenis({
+      autoRaf: false,
+      anchors: true,
+      wheelMultiplier: scrolling.sensitivity,
+      lerp: scrolling.response,
+    })
     lenisRef.current = lenis
     if (lockedRef.current) lenis.stop()
 

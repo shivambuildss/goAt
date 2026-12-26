@@ -10,7 +10,7 @@ import { mixGlow } from './storyMix'
 const FLOOR_Y = -0.78
 
 /** Softboxes that metal parts reflect. Rendered once into a small cubemap. */
-function Softboxes() {
+export function Softboxes() {
   return (
     <Environment resolution={512} frames={1}>
       {/* a dim grey room, so dark metal never reflects pure black */}
@@ -122,7 +122,7 @@ function Floor() {
 }
 
 /** Rim and top lights. They follow the model sideways so every pose is lit alike. */
-function Spots() {
+export function Spots() {
   const group = useRef<THREE.Group>(null)
   const target = useMemo(() => new THREE.Object3D(), [])
   useFrame(({ scene }) => {

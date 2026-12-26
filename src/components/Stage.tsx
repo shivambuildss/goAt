@@ -1,12 +1,13 @@
 import { lazy, Suspense, useRef, type ReactNode } from 'react'
 import { storyScreens, useStory } from '../lib/useStory'
 import type { SceneProps } from '../three/Scene'
+import { useInView } from '../lib/useInView'
 import { ErrorBoundary } from './ErrorBoundary'
 import { StorySteps } from './StorySteps'
 
 const Scene = lazy(() => import('../three/Scene'))
 
-interface Props extends SceneProps {
+interface Props extends Omit<SceneProps, 'active'> {
   /** The 3D scene could not run, e.g. no WebGL. */
   onError: () => void
   /** The hero (and its Buy button) has faded out, or is back. */
@@ -20,17 +21,16 @@ interface Props extends SceneProps {
  */
 export function Stage({ children, onError, onHeroGone, ...scene }: Props) {
   const root = useRef<HTMLDivElement>(null)
+  const onScreen = useInView(root, '20% 0px')
   useStory(root, scene.ready, onHeroGone)
 
   return (
     <div ref={root} id="top" className="relative" style={{ height: `${(storyScreens + 1) * 100}svh` }}>
-      {/* Buy links land here, where the hero's price and button are */}
-      <span id="buy" className="absolute top-0" />
       <div className="sticky top-0 h-svh overflow-hidden">
         <div className="absolute inset-0" aria-hidden="true">
           <ErrorBoundary fallback={null} onError={onError}>
             <Suspense fallback={null}>
-              <Scene {...scene} />
+              <Scene {...scene} active={onScreen} />
             </Suspense>
           </ErrorBoundary>
           {/* The floor ends in black, so there is no line when the canvas scrolls away */}

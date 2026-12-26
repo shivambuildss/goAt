@@ -11,7 +11,12 @@ export function Nav({ showBuy }: { showBuy: boolean }) {
       >
         {nav.skipLabel}
       </a>
-      <nav aria-label="Main" className="mx-auto flex h-15 max-w-[1400px] items-center justify-between px-5 md:px-10">
+      {/* Keeps the nav readable while the page passes under it */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-bg/90 to-transparent transition-opacity duration-300 ${showBuy ? 'opacity-100' : 'opacity-0'}`}
+      />
+      <nav aria-label="Main" className="relative mx-auto flex h-15 max-w-[1400px] items-center justify-between px-5 md:px-10">
         <a href="#top" className="flex h-11 items-center gap-2 text-xl font-semibold tracking-[-0.04em]">
           <BrandIcon className="size-7" />
           {brand.name}

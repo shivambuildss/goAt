@@ -51,3 +51,10 @@ html.lenis body {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Bar of the current slide. When it is full, the next slide comes in. */
+@keyframes slide-timer {
+  from {
+    transform: scaleX(0);
+  }
+}

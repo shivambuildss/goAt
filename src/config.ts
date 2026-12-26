@@ -28,7 +28,7 @@ export const product = {
   price: 14999,
   currency: 'INR',
   locale: 'en-IN',
-  /** Where every Buy button goes. Swap for a real checkout URL when you have one. */
+  /** Where every Buy button goes: the color picker. Swap for a real checkout URL when you have one. */
   buyUrl: '#buy',
   buyLabel: 'Buy',
 }
@@ -122,6 +122,14 @@ export const poses = {
 
 /* ---------------------------------------------------------------- Motion */
 
+/** How the whole page scrolls. */
+export const scrolling = {
+  /** Distance per wheel tick. 1 = normal, higher = more sensitive. */
+  sensitivity: 1.3,
+  /** How quickly the page catches up with the wheel. 0.1 = soft, 1 = instant. */
+  response: 0.14,
+}
+
 /** float.resumeAfter: seconds without scrolling before floating starts again */
 export const motion = {
   /**
@@ -209,15 +217,15 @@ export interface StoryStep {
 export const story = {
   /** Scroll distances, in screen heights. */
   scroll: {
-    heroFade: 0.6,
+    heroFade: 0.35,
     /** moving from one pose to the next */
-    travel: 1,
+    travel: 0.55,
     /** pose and text stand still */
-    hold: 0.7,
+    hold: 0.35,
     /** last text fades before the page moves on */
-    outro: 0.3,
+    outro: 0.2,
     /** Seconds the scene trails behind the scrollbar. */
-    smoothing: 0.12,
+    smoothing: 0.07,
     /** Fastest the story may play, in screen heights per second, however hard you scroll. */
     maxSpeed: 4,
   },
@@ -260,5 +268,157 @@ export const story = {
   ] satisfies StoryStep[] as StoryStep[],
 }
 
-/** Stand-in below the story until Phase 4. */
-export const nextSection = { label: 'Next section' }
+/* ------------------------------------------------------- Lifestyle video */
+
+export const lifestyle = {
+  /** \n starts a new line */
+  headline: 'Lose\nthe noise.',
+  video: '/media/lifestyle.mp4',
+  /** Shown until the video has loaded. Must be its first frame. */
+  poster: '/media/lifestyle-poster.jpg',
+  /** Scroll distances, in screen heights. The video has no autoplay: scrolling plays it, both ways. */
+  scroll: {
+    /** the video starts moving this far before it fills the screen */
+    early: 0.6,
+    /** first to last frame. Higher = slower video. */
+    play: 2.4,
+    /** headline fades in: when, and for how long */
+    textAt: 0.75,
+    text: 0.4,
+    /** last frame stands still */
+    hold: 0.3,
+    /** Fastest it may play, in screen heights per second, however hard you scroll. */
+    maxSpeed: 1.8,
+  },
+}
+
+/* ------------------------------------------------------------- Colorways */
+
+export interface Colorway {
+  id: string
+  name: string
+  swatch: string
+  parts: PartColors
+  /** Reflection strength: light shades need a brighter studio. */
+  studio: number
+}
+
+const [peach, lilac, cream] = story.steps.map((step) => step.colors)
+
+/** The five finishes in the color picker. */
+export const colorways: Colorway[] = [
+  { id: 'lilac', name: 'Lilac', swatch: '#c5b3ec', parts: lilac, studio: 1.55 },
+  { id: 'graphite', name: 'Graphite', swatch: '#5f5c5a', parts: heroColors, studio: 1 },
+  { id: 'cream', name: 'Cream', swatch: '#efe0c4', parts: cream, studio: 1.55 },
+  {
+    id: 'sky',
+    name: 'Sky',
+    swatch: '#9cc4e4',
+    parts: { headband: '#a9cdea', cushions: '#84aed0', cups: '#b4d6f0', rods: '#e9ebee' },
+    studio: 1.5,
+  },
+  { id: 'peach', name: 'Peach', swatch: '#ffbf9e', parts: peach, studio: 1.55 },
+]
+
+/* -------------------------------------------------------- Feature slider */
+
+export const features = {
+  headline: 'Look a little closer.',
+  /** Seconds each card stays before the next one slides in. */
+  seconds: 6,
+  slides: [
+    { text: 'Closed cups that keep the city outside.', image: '/media/feature-dial.webp', background: '#111113' },
+    { text: 'Soft knit that stays kind, hour after hour.', image: '/media/feature-knit.webp', background: '#2b1710' },
+    { text: 'Brushed metal, finished to catch the light.', image: '/media/feature-metal.webp', background: '#1a1429' },
+    { text: 'One wide band. No pressure points.', image: '/media/feature-band.webp', background: '#1f1b14' },
+  ],
+}
+
+/* ------------------------------------------------------------ Tall cards */
+
+export interface TallCard {
+  /** \n starts a new line */
+  headline: string
+  label: string
+  text: string
+  image: string
+  /** Card color, top to bottom. */
+  background: [string, string]
+  /** A photo sits at the bottom of the card and fades into its color at the top. */
+  photo?: boolean
+}
+
+export const everyday = {
+  headline: 'Made for\nall of today.',
+  previous: 'Previous cards',
+  next: 'Next cards',
+  cards: [
+    {
+      headline: '40 hours\nper charge',
+      label: 'Battery.',
+      text: 'Ten minutes plugged in adds four more.',
+      image: '/media/card-battery.webp',
+      background: ['#0a1a2e', '#0a1a2e'],
+      photo: true,
+    },
+    {
+      headline: 'Soft where\nit counts',
+      label: 'Cushions.',
+      text: 'Deep foam under a layer of warm knit.',
+      image: '/media/card-cushion.webp',
+      background: ['#24110a', '#4a2417'],
+    },
+    {
+      headline: 'Easy on\nyour head',
+      label: 'Band.',
+      text: 'A padded arch shares the weight from side to side.',
+      image: '/media/card-band.webp',
+      background: ['#1a1710', '#453c2b'],
+    },
+    {
+      headline: 'Built to\nbe kept',
+      label: 'Build.',
+      text: 'Metal arms and hinges, with cushions you can swap.',
+      image: '/media/card-build.webp',
+      background: ['#161024', '#3b2c63'],
+    },
+    {
+      headline: 'Pick up\nand play',
+      label: 'Pairing.',
+      text: 'Put them on and they find your phone.',
+      image: '/media/card-pair.webp',
+      background: ['#0b1a26', '#1f4763'],
+    },
+  ] satisfies TallCard[] as TallCard[],
+}
+
+/* ---------------------------------------------------------- Color picker */
+
+export const picker = {
+  text: 'In the box: headphones, a woven pouch and a charging cable.',
+  legend: 'Choose a color',
+  pose: { position: [0, 0, 0], rotation: [4, -32, 0], scale: 1.12 } satisfies Pose as Pose,
+  /** The model turns once around when the color changes. */
+  spinSeconds: 1.4,
+}
+
+/** Picture of a finish, for browsers that cannot show 3D. */
+export const finishImage = (id: string) => `/media/finish-${id}.webp`
+
+/* -------------------------------------------------------------- Services */
+
+export type ServiceIcon = 'box' | 'return' | 'coins' | 'shield'
+
+export const services: { icon: ServiceIcon; title: string; text: string }[] = [
+  { icon: 'box', title: 'Free shipping', text: 'Anywhere in India. No minimum.' },
+  { icon: 'return', title: '30-day trial', text: 'Not your sound? We take them back.' },
+  { icon: 'coins', title: 'No-cost EMI', text: 'Spread it over six months.' },
+  { icon: 'shield', title: 'Two-year warranty', text: 'Repairs covered, parts included.' },
+]
+
+/* ---------------------------------------------------------------- Footer */
+
+export const footer = {
+  gradient: { top: '#ffffff', bottom: '#77777d' },
+  note: 'A concept store. goAt is a fictional brand.',
+}

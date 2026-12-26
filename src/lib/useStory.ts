@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, useRef, type RefObject } from 'react'
 import { story } from '../config'
+import { followScroll } from './followScroll'
 import { storyState } from './storyState'
 import { useReducedMotion } from './useMediaQuery'
 
@@ -80,25 +81,10 @@ export function useStory(
         start: 'top top',
         end: 'bottom bottom',
       })
-      // Timeline time is measured in screen heights, same as the scroll distance
-      const follow = (_time: number, deltaMs: number) => {
-        const target = trigger.progress * timeline.duration()
-        const now = timeline.time()
-        const left = target - now
-        if (left === 0) return
-        if (reduced || !visibleRef.current || Math.abs(left) < 0.0005) {
-          timeline.time(target)
-          return
-        }
-        const delta = Math.min(deltaMs / 1000, 0.1)
-        const ease = left * (1 - Math.exp(-delta / story.scroll.smoothing))
-        const limit = story.scroll.maxSpeed * delta
-        timeline.time(now + gsap.utils.clamp(-limit, limit, ease))
-      }
-      gsap.ticker.add(follow)
+      const stop = followScroll(timeline, trigger, () => reduced || !visibleRef.current)
 
       return () => {
-        gsap.ticker.remove(follow)
+        stop()
         storyState.step = 0
         storyState.word = 1
       }
