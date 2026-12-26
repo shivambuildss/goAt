@@ -17,6 +17,34 @@ const font = (px: number) => `${particles.text.weight} ${px}px "Geist Variable",
 export const loadWordFont = () => document.fonts.load(font(100), brand.name)
 
 /**
+ * How much empty space each side of a letter has, in em: the average distance from
+ * the letter's edge, over the height it shares with its neighbour. An "o" has a little,
+ * the slope of an "A" a lot. Deep notches count only up to a limit.
+ */
+function sideSpace(letter: string, left: number, width: number, sharedHeight: number) {
+  const px = 200
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.ceil(width * px) + 2
+  canvas.height = Math.ceil(sharedHeight * px)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.font = font(px)
+  ctx.fillText(letter, 1 - left * px, canvas.height)
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const limit = 0.3 * px
+  const total = [0, 0]
+  for (let y = 0; y < canvas.height; y++) {
+    const filled = (x: number) => data[(y * canvas.width + x) * 4 + 3] > 128
+    let a = 0
+    while (a < limit && !filled(a)) a++
+    let b = 0
+    while (b < limit && !filled(canvas.width - 1 - b)) b++
+    total[0] += a
+    total[1] += b
+  }
+  return total.map((sum) => sum / canvas.height / px)
+}
+
+/**
  * Places the letters around the headphone and returns both the sharp text and the
  * points the particles fly to. Both come from one layout, so they line up exactly.
  */
@@ -25,15 +53,14 @@ export function layoutWord(
   compact: boolean,
   count: number,
 ): WordLayout {
-  const { groups, gradient, letterSpacing } = particles.text
+  const { gradient, kerning } = particles.text
   const { size, screenWidth, maxScreenWidth, minGap, maxGap, x, baseline } =
     particles.text[compact ? 'mobile' : 'desktop']
 
-  // Measure visible ink per letter group at 100px, then work in em
+  // Measure the visible ink of each letter at 100px, then work in em
   const measure = document.createElement('canvas').getContext('2d')!
   measure.font = font(100)
-  measure.letterSpacing = `${letterSpacing * 100}px`
-  const ink = groups.map((text) => {
+  const ink = [...brand.name].map((text) => {
     const m = measure.measureText(text)
     return {
       text,
@@ -44,20 +71,29 @@ export function layoutWord(
     }
   })
   const lettersEm = ink.reduce((sum, g) => sum + g.width, 0)
-  const joins = Math.max(1, groups.length - 1)
+
+  // Optical kerning: open sides (like the slope of an "A") pull the next letter closer
+  const pull = ink.slice(1).map((b, i) => {
+    const a = ink[i]
+    const shared = Math.min(a.ascent, b.ascent)
+    const [, afterA] = sideSpace(a.text, a.left, a.width, shared)
+    const [beforeB] = sideSpace(b.text, b.left, b.width, shared)
+    return (afterA + beforeB) * kerning
+  })
+  const pullEm = pull.reduce((sum, p) => sum + p, 0)
 
   let em = size * screen.height
-  let gap = (screenWidth * screen.width - lettersEm * em) / joins
-  gap = Math.min(maxGap * em, Math.max(minGap * em, gap))
-  const natural = lettersEm * em + gap * (groups.length - 1)
-  const shrink = Math.min(1, (maxScreenWidth * screen.width) / natural)
-  em *= shrink
-  gap *= shrink
+  const fit = (screenWidth * screen.width) / em - lettersEm + pullEm
+  const space = Math.min(maxGap, Math.max(minGap, fit / Math.max(1, pull.length)))
+  const gapsEm = pull.map((p) => Math.max(0.02, space - p))
+  const wordEm = lettersEm + gapsEm.reduce((sum, g) => sum + g, 0)
+  em *= Math.min(1, (maxScreenWidth * screen.width) / (wordEm * em))
+  const gaps = gapsEm.map((g) => g * em)
 
   const pad = Math.ceil(em * 0.03)
   const ascent = Math.max(...ink.map((g) => g.ascent)) * em
   const descent = Math.max(...ink.map((g) => g.descent)) * em
-  const width = natural * shrink + pad * 2
+  const width = wordEm * em + pad * 2
   const height = ascent + descent + pad * 2
   const box = {
     x: x * screen.height,
@@ -73,13 +109,12 @@ export function layoutWord(
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!
     ctx.scale(canvas.width / width, canvas.height / height)
     ctx.font = font(em)
-    ctx.letterSpacing = `${letterSpacing * em}px`
     ctx.fillStyle = fill(ctx)
     let cursor = pad
-    for (const g of ink) {
+    ink.forEach((g, i) => {
       ctx.fillText(g.text, cursor - g.left * em, pad + ascent)
-      cursor += g.width * em + gap
-    }
+      cursor += g.width * em + gaps[i]
+    })
     return { canvas, ctx }
   }
 

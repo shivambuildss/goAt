@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist';
 
+/* The opposite of useIsCompact(): room for text beside the headphone. */
+@custom-variant wide (@media (min-width: 768px) and (min-aspect-ratio: 6/5));
+
 /* Values come from `theme` in src/config.ts (set in main.tsx). */
 @theme inline {
   --color-bg: var(--bg);

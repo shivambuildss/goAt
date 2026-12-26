@@ -39,6 +39,8 @@ Use the latest mutually compatible versions. GSAP is the animation library here;
 ## Motion rules
 
 - Lenis and ScrollTrigger stay in sync through `src/lib/useSmoothScroll.ts`. Never start a second Lenis or rAF loop.
+- The scroll story is one timeline in `src/lib/useStory.ts`. It writes `storyState`; the scene reads it each frame. The canvas is pinned with CSS sticky. Do not add other scroll-driven values outside it.
+- Never import three.js into files used by the page shell; the 3D scene is a separate, lazy chunk.
 - Use `useGSAP` so animations clean up. Animate transform and opacity only.
 - Scroll-driven motion must be smooth in both directions.
 - Respect `prefers-reduced-motion`: show the final state, no float, no Lenis.

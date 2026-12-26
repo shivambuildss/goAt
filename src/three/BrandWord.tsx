@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { particles } from '../config'
 import { useIsCompact, useReducedMotion } from '../lib/useMediaQuery'
+import { storyState } from '../lib/storyState'
 import { layoutWord, loadWordFont } from './wordLayout'
 
 /** The word lives on its own layer so the floor does not mirror it. */
@@ -16,6 +17,7 @@ const vertexShader = /* glsl */ `
   uniform float uForm;    // 0 scattered, 1 formed
   uniform float uTime;
   uniform float uFade;    // opacity of the particles that form the letters
+  uniform float uMaster;  // fades everything as the story starts
   uniform float uSize;
   uniform float uPixelRatio;
   uniform float uDistance;
@@ -51,7 +53,7 @@ const vertexShader = /* glsl */ `
     float height = clamp((position.y - uRange.x) / (uRange.y - uRange.x), 0.0, 1.0);
     vColor = mix(uBottom, uTop, height);
     float twinkle = 0.5 + 0.3 * sin(uTime * 0.7 + phase * 5.0);
-    vAlpha = smoothstep(0.0, 0.2, t) * mix(uFade, twinkle, loose);
+    vAlpha = smoothstep(0.0, 0.2, t) * mix(uFade, twinkle, loose) * uMaster;
 
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     gl_PointSize = uSize * uPixelRatio * (0.7 + aSeed.z * 0.6 + loose * 0.3) * (uDistance / -view.z);
@@ -75,11 +77,13 @@ const rawColor = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSR
 
 interface Props {
   play: boolean
+  /** Show the finished word at once. */
+  skipIntro: boolean
   /** Called when the letters are complete and start turning into sharp text. */
   onFormed: () => void
 }
 
-export function BrandWord({ play, onFormed }: Props) {
+export function BrandWord({ play, skipIntro, onFormed }: Props) {
   const compact = useIsCompact()
   const reduced = useReducedMotion()
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
@@ -88,6 +92,7 @@ export function BrandWord({ play, onFormed }: Props) {
   const [fontReady, setFontReady] = useState(false)
   const group = useRef<THREE.Group>(null)
   const finished = useRef(false)
+  const sharp = useRef({ opacity: 0 })
   const count = particles.count[compact ? 'mobile' : 'desktop']
 
   useEffect(() => {
@@ -110,6 +115,7 @@ export function BrandWord({ play, onFormed }: Props) {
           uForm: { value: 0 },
           uTime: { value: 0 },
           uFade: { value: 1 },
+          uMaster: { value: 1 },
           uSize: { value: particles.size },
           uPixelRatio: { value: 1 },
           uDistance: { value: particles.text.distance },
@@ -218,8 +224,9 @@ export function BrandWord({ play, onFormed }: Props) {
         finished.current = true
         geometry.current?.geometry.setDrawRange(0, geometry.current.looseCount)
       }
-      if (reduced) {
-        text.opacity = 1
+      if (reduced || skipIntro) {
+        sharp.current.opacity = 1
+        uForm.value = 1
         uFade.value = 0
         finish()
         onFormed()
@@ -231,14 +238,17 @@ export function BrandWord({ play, onFormed }: Props) {
         .timeline({ onComplete: finish })
         .fromTo(uForm, { value: 0 }, { value: 1, duration: form, ease: 'none' })
         .call(onFormed, [], form)
-        .to(text, { opacity: 1, duration: crossfade * 0.7, ease: 'sine.inOut' }, form)
+        .to(sharp.current, { opacity: 1, duration: crossfade * 0.7, ease: 'sine.inOut' }, form)
         .to(uFade, { value: 0, duration: crossfade * 0.6, ease: 'sine.inOut' }, form + crossfade * 0.4)
     },
-    { dependencies: [play, ready, reduced] },
+    { dependencies: [play, ready, reduced, skipIntro] },
   )
 
   useFrame((_, delta) => {
     if (play) dust.uniforms.uTime.value += Math.min(delta, 0.1)
+    dust.uniforms.uMaster.value = storyState.word
+    text.opacity = sharp.current.opacity * storyState.word
+    if (group.current) group.current.visible = storyState.word > 0.001
   })
 
   if (!word) return null
@@ -247,6 +257,7 @@ export function BrandWord({ play, onFormed }: Props) {
       <mesh
         position={[word.box.x, word.box.y, 0]}
         material={text}
+        renderOrder={2} // after the floor, which would otherwise paint over it
         ref={(mesh) => mesh?.layers.set(WORD_LAYER)}
       >
         <planeGeometry args={[word.box.width, word.box.height]} />
@@ -256,7 +267,7 @@ export function BrandWord({ play, onFormed }: Props) {
           geometry={word.geometry}
           material={dust}
           frustumCulled={false}
-          renderOrder={1}
+          renderOrder={3}
           ref={(points) => points?.layers.set(WORD_LAYER)}
         />
       )}

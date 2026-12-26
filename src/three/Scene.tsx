@@ -3,11 +3,13 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { BrandWord } from './BrandWord'
 import { Headphone } from './Headphone'
-import { HeroRig } from './HeroRig'
+import { ModelRig } from './ModelRig'
 import { Studio } from './Studio'
 
 export interface SceneProps {
   ready: boolean
+  /** The page opened mid-story, so the intro is not played. */
+  skipIntro: boolean
   /** Called once the full scene has really been drawn, not just loaded. */
   onReady: () => void
   /** 0 to 1 */
@@ -25,7 +27,7 @@ function ReadySignal({ onReady }: Pick<SceneProps, 'onReady'>) {
 }
 
 /** Everything that needs three.js. Loaded as its own chunk, after the page shell. */
-export default function Scene({ ready, onReady, onProgress, onFormed }: SceneProps) {
+export default function Scene({ ready, skipIntro, onReady, onProgress, onFormed }: SceneProps) {
   const [settled, setSettled] = useState(false)
   const handleSettled = useCallback(() => setSettled(true), [])
   const progress = useProgress((s) => s.progress)
@@ -35,10 +37,10 @@ export default function Scene({ ready, onReady, onProgress, onFormed }: ScenePro
     <Canvas dpr={[1, 2]} camera={{ position: [0, 0.35, 6.2], fov: 32 }}>
       <Suspense fallback={null}>
         <Studio />
-        <BrandWord play={settled} onFormed={onFormed} />
-        <HeroRig play={ready} onSettled={handleSettled}>
+        <BrandWord play={settled} skipIntro={skipIntro} onFormed={onFormed} />
+        <ModelRig play={ready} skipIntro={skipIntro} onSettled={handleSettled}>
           <Headphone />
-        </HeroRig>
+        </ModelRig>
         <ReadySignal onReady={onReady} />
       </Suspense>
     </Canvas>

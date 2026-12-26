@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { weave } from '../config'
 import type { PartMaterials } from './materials'
 
 /* The goAt One, built entirely in code. */
@@ -36,21 +35,14 @@ function outline(angle: number, ry: number, rz: number, power = 2.5): [number, n
 }
 
 /** Builds a mesh from rows of points. Columns wrap around. */
-function gridGeometry(rows: THREE.Vector3[][], uvScale: number, flatUv = false) {
+function gridGeometry(rows: THREE.Vector3[][]) {
   const columns = rows[0].length
   const positions: number[] = []
-  const uvs: number[] = []
   const index: number[] = []
-  let travelled = 0
 
   rows.forEach((row, i) => {
-    if (i > 0) travelled += row[0].distanceTo(rows[i - 1][0])
     row.forEach((p, j) => {
       positions.push(p.x, p.y, p.z)
-      if (flatUv) uvs.push(p.z * uvScale, p.y * uvScale)
-      // mirrored so the wrap-around column has no visible seam
-      const around = 1 - Math.abs((j / columns) * 2 - 1)
-      if (!flatUv) uvs.push(around * uvScale * 1.8, travelled * uvScale)
       if (i === rows.length - 1) return
       const k = (j + 1) % columns
       const a = i * columns + j
@@ -76,16 +68,18 @@ function gridGeometry(rows: THREE.Vector3[][], uvScale: number, flatUv = false) 
 
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
   geometry.setIndex(index)
   geometry.computeVertexNormals()
+  // The knit is laid out on these. By default it is projected onto the shape as it is.
+  geometry.setAttribute('aKnit', geometry.getAttribute('position'))
+  geometry.setAttribute('aKnitNormal', geometry.getAttribute('normal'))
   return geometry
 }
 
 const CUP = { ry: 0.6, rz: 0.49 }
 
 /** Lofts a side profile around the oval cup outline. Outer face is +x. */
-function loft(profile: ProfilePoint[], uvScale = weave.density, flatUv = false) {
+function loft(profile: ProfilePoint[]) {
   const segments = 128
   const rows = roundProfile(profile).map(({ x, y: radius }) =>
     Array.from({ length: segments }, (_, j) => {
@@ -93,7 +87,7 @@ function loft(profile: ProfilePoint[], uvScale = weave.density, flatUv = false) 
       return new THREE.Vector3(x, y * radius, z * radius)
     }),
   )
-  return gridGeometry(rows, uvScale, flatUv)
+  return gridGeometry(rows)
 }
 
 /** Sweeps a rounded bar over the head along an elliptical arc. */
@@ -106,28 +100,48 @@ function arch(options: {
   thickness: (t: number) => number
   /** Moves the bar inwards from the arc, towards the head. */
   inset?: (t: number) => number
-  uvScale?: number
 }) {
-  const { rx, ry, from, to, width, thickness, uvScale = weave.density, inset = () => 0 } = options
+  const { rx, ry, from, to, width, thickness, inset = () => 0 } = options
   const steps = 120
   const around = 48
   const rows: THREE.Vector3[][] = []
+  const up: THREE.Vector3[] = []
+  const knit: number[] = []
+  let travelled = 0
+  let previous: THREE.Vector3 | undefined
   for (let i = 0; i <= steps; i++) {
     const t = i / steps
     const angle = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(from, to, t))
     const center = new THREE.Vector3(Math.cos(angle) * rx, Math.sin(angle) * ry, 0)
     const normal = new THREE.Vector3(Math.cos(angle) / rx, Math.sin(angle) / ry, 0).normalize()
+    travelled += previous?.distanceTo(center) ?? 0
+    previous = center
+    up.push(normal)
     // round off both ends
     const edge = Math.min(1, Math.min(t, 1 - t) / 0.035)
     const cap = Math.sqrt(1 - (1 - edge) ** 2)
     rows.push(
       Array.from({ length: around }, (_, j) => {
         const [n, z] = outline((j / around) * Math.PI * 2, thickness(t) * cap, width(t) * cap, 3)
+        knit.push(travelled, n, z)
         return center.clone().addScaledVector(normal, n - inset(t)).setZ(z)
       }),
     )
   }
-  return gridGeometry(rows, uvScale)
+  const geometry = gridGeometry(rows)
+
+  // Lay the knit out as if the bar were straight, so stitches follow the curve
+  const normals = geometry.getAttribute('normal')
+  const flat = new Float32Array(normals.count * 3)
+  const v = new THREE.Vector3()
+  for (let i = 0; i < normals.count; i++) {
+    const n = up[Math.floor(i / around)]
+    v.fromBufferAttribute(normals, i)
+    flat.set([v.x * n.y - v.y * n.x, v.dot(n), v.z], i * 3)
+  }
+  geometry.setAttribute('aKnit', new THREE.Float32BufferAttribute(knit, 3))
+  geometry.setAttribute('aKnitNormal', new THREE.BufferAttribute(flat, 3))
+  return geometry
 }
 
 export function createHeadphone(materials: PartMaterials) {
@@ -197,8 +211,8 @@ export function createHeadphone(materials: PartMaterials) {
     [-0.13, 0.95, 0.04],
     [-0.12, 0.8],
   ])
-  // Speaker mesh, with a flat pattern so it does not pinch in the middle
-  const speakerGeometry = loft([[-0.2, 0], [-0.2, 0.3], [-0.2, 0.64]], weave.density * 1.3, true)
+  // Fabric over the speaker
+  const speakerGeometry = loft([[-0.2, 0], [-0.2, 0.3], [-0.2, 0.64]])
   const ring = new THREE.CatmullRomCurve3(
     Array.from({ length: 96 }, (_, i) => {
       const [y, z] = outline((i / 96) * Math.PI * 2, CUP.ry * 0.622, CUP.rz * 0.622)
