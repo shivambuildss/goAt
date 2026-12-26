@@ -29,8 +29,10 @@ Use the latest mutually compatible versions. GSAP is the animation library here;
 
 ## 3D rules
 
-- The headphone built in `src/three/headphoneModel.ts` is the FINAL model, not a placeholder. Keep its shape, materials and lighting unless the user asks for a change. There is no GLB.
-- Four recolorable parts: `headband`, `cushions`, `cups`, `rods`. Rods stay chrome.
+- The headphone built in `src/three/headphoneModel.ts` (shapes in `geometry.ts`) is the FINAL model, rebuilt after Phase 3 to match the user's reference images. Keep its shape, materials and lighting unless the user asks for a change. There is no GLB.
+- Four recolorable parts: `headband` (outer metal, end caps), `cushions` (ear pads, headband pad), `cups`, `rods` (hinges, yokes, dial). Rods stay neutral metal. `syncColors` derives the trim, fibre and thread colors.
+- Fabric and brushed metal are per-pixel shaders (`knit.ts`, `brushed.ts`). Every detail must fade out before it gets smaller than a pixel, and keep `safeOutputGlsl`, or the floor reflection shows blocky glitches.
+- The loose fibres are on layer 1 and left out of the floor reflection.
 - The model goes through `fitModel` (auto-center, auto-scale).
 - The brand word lives in the main canvas on layer 1, behind the headphone and hidden from the floor reflection. Particles and sharp text share one layout (`wordLayout.ts`).
 - No remote HDRIs: lighting is built from Lightformers.

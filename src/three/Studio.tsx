@@ -13,12 +13,22 @@ const FLOOR_Y = -0.78
 function Softboxes() {
   return (
     <Environment resolution={512} frames={1}>
-      <Lightformer form="rect" intensity={3.2} position={[0, 5, 1]} rotation-x={Math.PI / 2} scale={[7, 2.4, 1]} />
-      <Lightformer form="rect" intensity={4} position={[-5, 1.2, 2]} rotation-y={Math.PI / 2} scale={[1.6, 6, 1]} />
-      <Lightformer form="rect" intensity={1.4} position={[5, 1, 3]} rotation-y={-Math.PI / 2} scale={[3, 5, 1]} />
-      <Lightformer form="rect" intensity={6} color={lighting.rimColor} position={[4, 1.5, -5]} scale={[1.2, 6, 1]} />
-      <Lightformer form="rect" intensity={5} color={lighting.rimColor} position={[-4, 1.5, -5]} scale={[0.9, 6, 1]} />
-      <Lightformer form="rect" intensity={0.5} position={[0, 0.5, 7]} rotation-y={Math.PI} scale={[6, 3, 1]} />
+      {/* a dim grey room, so dark metal never reflects pure black */}
+      <color attach="background" args={[lighting.room]} />
+      {/* overhead, broad and calm so the headband never burns out */}
+      <Lightformer form="rect" intensity={1.7} position={[0, 5, 1]} rotation-x={Math.PI / 2} scale={[7, 3, 1]} />
+      {/* large soft panels beside the cups: these give the brushed faces their grey */}
+      <Lightformer form="rect" intensity={0.65} position={[6, 2.2, -1]} rotation-y={-Math.PI / 2} scale={[9, 3.4, 1]} />
+      <Lightformer form="rect" intensity={0.34} position={[6, -1.2, -1]} rotation-y={-Math.PI / 2} scale={[9, 3.4, 1]} />
+      <Lightformer form="rect" intensity={2.6} position={[-5, 1.4, 1.6]} rotation-y={Math.PI / 2} scale={[1.8, 6, 1]} />
+      <Lightformer form="rect" intensity={0.4} position={[-6, 0, -0.5]} rotation-y={Math.PI / 2} scale={[6, 6, 1]} />
+      {/* narrow strips behind: thin bright edges */}
+      <Lightformer form="rect" intensity={7} color={lighting.rimColor} position={[4, 1.5, -5]} scale={[1, 7, 1]} />
+      <Lightformer form="rect" intensity={7} color={lighting.rimColor} position={[-4, 1.5, -5]} scale={[1, 7, 1]} />
+      {/* faint fill from the front */}
+      <Lightformer form="rect" intensity={0.75} position={[0, 2.4, 7]} rotation-y={Math.PI} scale={[8, 3, 1]} />
+      <Lightformer form="rect" intensity={0.45} position={[0, -0.8, 7]} rotation-y={Math.PI} scale={[8, 3, 1]} />
+      <Lightformer form="rect" intensity={0.6} position={[-4, -1.4, 4.5]} rotation-y={Math.PI * 0.75} scale={[4, 3, 1]} />
     </Environment>
   )
 }
@@ -137,7 +147,7 @@ function Spots() {
         angle={0.5}
         penumbra={1}
       />
-      <spotLight target={target} position={[0, 6, 1.5]} intensity={70} angle={0.42} penumbra={1} />
+      <spotLight target={target} position={[0, 6, 1.5]} intensity={lighting.topIntensity} angle={0.42} penumbra={1} />
     </group>
   )
 }

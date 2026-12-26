@@ -90,7 +90,7 @@ export function useStory(
           timeline.time(target)
           return
         }
-        const delta = Math.min(deltaMs / 1000, 0.05)
+        const delta = Math.min(deltaMs / 1000, 0.1)
         const ease = left * (1 - Math.exp(-delta / story.scroll.smoothing))
         const limit = story.scroll.maxSpeed * delta
         timeline.time(now + gsap.utils.clamp(-limit, limit, ease))

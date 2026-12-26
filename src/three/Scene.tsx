@@ -1,6 +1,7 @@
-import { useProgress } from '@react-three/drei'
+import { PerformanceMonitor, useProgress } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { quality } from '../config'
 import { BrandWord } from './BrandWord'
 import { Headphone } from './Headphone'
 import { ModelRig } from './ModelRig'
@@ -30,11 +31,20 @@ function ReadySignal({ onReady }: Pick<SceneProps, 'onReady'>) {
 export default function Scene({ ready, skipIntro, onReady, onProgress, onFormed }: SceneProps) {
   const [settled, setSettled] = useState(false)
   const handleSettled = useCallback(() => setSettled(true), [])
+  // Sharpness adapts: starts high, steps down on devices that cannot keep up
+  const [sharpness, setSharpness] = useState(1)
+  const { min, max } = quality.pixelRatio
   const progress = useProgress((s) => s.progress)
   useEffect(() => onProgress(progress / 100), [progress, onProgress])
 
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 0.35, 6.2], fov: 32 }}>
+    <Canvas dpr={Math.min(window.devicePixelRatio, min + (max - min) * sharpness)} camera={{ position: [0, 0.35, 6.2], fov: 32 }}>
+      {ready && (
+        <PerformanceMonitor
+          bounds={() => quality.fps}
+          onDecline={() => setSharpness((s) => Math.max(0, s - 0.5))}
+        />
+      )}
       <Suspense fallback={null}>
         <Studio />
         <BrandWord play={settled} skipIntro={skipIntro} onFormed={onFormed} />

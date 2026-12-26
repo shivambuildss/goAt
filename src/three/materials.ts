@@ -1,38 +1,58 @@
 import * as THREE from 'three'
 import { finishes, type Part, type PartColors } from '../config'
-import { addKnit } from './knit'
+import { addBrushed } from './brushed'
+import { addFuzz, addKnit } from './knit'
 
 const white = new THREE.Color('#ffffff')
 
-export type PartMaterials = Record<Part, THREE.MeshPhysicalMaterial>
+type Metal = THREE.MeshPhysicalMaterial
 
-/** Sheen is a lighter version of the fabric. Call again after changing the color. */
-export function setSheen(material: THREE.MeshPhysicalMaterial) {
-  material.sheenColor.copy(material.color).lerp(white, 0.35)
+/** Four recolorable parts, plus extras whose colors are worked out from them. */
+export type HeadphoneMaterials = Record<Part, Metal> & {
+  /** Polished edge around the cup face. Follows the cups. */
+  trim: Metal
+  /** Loose fibres and sewing thread. Follow the cushions. */
+  fuzz: THREE.MeshStandardMaterial
+  thread: THREE.MeshStandardMaterial
+  /** Rubber cord and microphone holes. */
+  dark: THREE.MeshStandardMaterial
 }
 
-function createPartMaterial(part: Part, colors: PartColors) {
-  const material = new THREE.MeshPhysicalMaterial({
-    name: part,
-    color: colors[part],
-    ...finishes[part],
-  })
-  if (part === 'cushions' || part === 'headband') {
-    material.sheen = 0.6
-    material.sheenRoughness = 0.5
-    setSheen(material)
-  }
-  return material
+/** Call after changing the color of a part. */
+export function syncColors({ cups, cushions, trim, fuzz, thread }: HeadphoneMaterials) {
+  trim.color.copy(cups.color).lerp(white, 0.28)
+  cushions.sheenColor.copy(cushions.color).lerp(white, 0.3)
+  fuzz.color.copy(cushions.color).lerp(white, 0.1)
+  thread.color.copy(cushions.color).lerp(white, 0.35)
 }
 
-/** The four recolorable materials of the headphone. */
-export function createPartMaterials(colors: PartColors): PartMaterials {
-  const cushions = createPartMaterial('cushions', colors)
+export function createMaterials(colors: PartColors): HeadphoneMaterials {
+  const part = (name: Part) =>
+    new THREE.MeshPhysicalMaterial({ name, color: colors[name], ...finishes[name] })
+
+  const cushions = part('cushions')
+  cushions.vertexColors = true
+  cushions.sheen = 0.5
+  cushions.sheenRoughness = 0.6
   addKnit(cushions)
-  return {
-    headband: createPartMaterial('headband', colors),
+  const [headband, cups, rods] = (['headband', 'cups', 'rods'] as const).map(part)
+  for (const metal of [headband, cups]) addBrushed(metal)
+  // small curved parts look better with nearly round highlights
+  addBrushed(rods, 0.15)
+
+  const fuzz = new THREE.MeshStandardMaterial({ name: 'fuzz', roughness: 1, vertexColors: true, transparent: true, depthWrite: false })
+  addFuzz(fuzz)
+
+  const materials: HeadphoneMaterials = {
+    headband,
     cushions,
-    cups: createPartMaterial('cups', colors),
-    rods: createPartMaterial('rods', colors),
+    cups,
+    rods,
+    trim: new THREE.MeshPhysicalMaterial({ name: 'trim', roughness: 0.3, metalness: 1 }),
+    fuzz,
+    thread: new THREE.MeshStandardMaterial({ name: 'thread', roughness: 0.8 }),
+    dark: new THREE.MeshStandardMaterial({ name: 'dark', color: '#0b0b0c', roughness: 0.8 }),
   }
+  syncColors(materials)
+  return materials
 }

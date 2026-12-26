@@ -1,17 +1,17 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { heroColors, type Part } from '../config'
+import { heroColors, lighting, type Part } from '../config'
 import { useReducedMotion } from '../lib/useMediaQuery'
 import { fitModel } from './fitModel'
 import { createHeadphone } from './headphoneModel'
-import { createPartMaterials, setSheen } from './materials'
+import { createMaterials, syncColors } from './materials'
 import { currentStep } from '../lib/storyState'
 import { mixPartColor } from './storyMix'
 
 export function Headphone() {
   const { object, materials } = useMemo(() => {
-    const materials = createPartMaterials(heroColors)
+    const materials = createMaterials(heroColors)
     return { object: fitModel(createHeadphone(materials)), materials }
   }, [])
 
@@ -27,15 +27,17 @@ export function Headphone() {
 
   const reduced = useReducedMotion()
   const painted = useRef(-1)
-  useFrame(() => {
+  useFrame(({ scene }) => {
     const step = currentStep(reduced)
+    // light shades need a brighter studio than graphite
+    const { hero, steps } = lighting.studio
+    scene.environmentIntensity = THREE.MathUtils.lerp(hero, steps, Math.min(1, step))
     if (step === painted.current) return
     painted.current = step
-    for (const part of Object.keys(materials) as Part[]) {
+    for (const part of Object.keys(heroColors) as Part[]) {
       mixPartColor(materials[part].color, part, step)
     }
-    setSheen(materials.cushions)
-    setSheen(materials.headband)
+    syncColors(materials)
   })
 
   return <primitive object={object} dispose={null} />

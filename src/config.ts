@@ -56,18 +56,18 @@ export const theme = {
 
 /** Color of each headphone part in the hero. */
 export const heroColors: PartColors = {
-  headband: '#4a4c52',
-  cushions: '#2b2c30',
-  cups: '#b4b7bd',
-  rods: '#e9ebee',
+  headband: '#75726f',
+  cushions: '#514e4b',
+  cups: '#716e6b',
+  rods: '#93908c',
 }
 
 /** Surface feel of each part. 0 = mirror / plastic, 1 = matte / metal. */
 export const finishes: Record<Part, { roughness: number; metalness: number }> = {
-  headband: { roughness: 0.62, metalness: 0.1 },
+  headband: { roughness: 0.4, metalness: 1 },
   cushions: { roughness: 0.95, metalness: 0 },
-  cups: { roughness: 0.3, metalness: 0.95 },
-  rods: { roughness: 0.07, metalness: 1 },
+  cups: { roughness: 0.4, metalness: 1 },
+  rods: { roughness: 0.36, metalness: 1 },
 }
 
 /* ----------------------------------------------------------------- Model */
@@ -77,22 +77,46 @@ export const model = {
   height: 2.3,
 }
 
+/** Rendering sharpness. It drops towards `min` when a device runs below the first fps value. */
+export const quality = {
+  pixelRatio: { min: 1, max: 1.75 },
+  fps: [40, 200] as [number, number],
+}
+
 /** Knit fabric on the ear cushions and headband pad. */
 export const knit = {
   /** Lower = larger stitches. */
-  stitchesPerUnit: 13,
+  stitchesPerUnit: 32,
   /** How raised the stitches are. 0 = flat. */
-  depth: 0.12,
+  depth: 0.1,
   /** How dark the gaps between stitches are. 0 to 1. */
-  shade: 0.45,
+  shade: 0.3,
+  /** Wool fibres: size of the largest ones, and how speckled they look. */
+  fibresPerUnit: 48,
+  heather: 1.15,
+  /** Loose fibres standing up from the surface. More layers look softer but cost speed. */
+  fuzz: { layers: 4, length: 0.013, perUnit: 60, opacity: 0.5 },
 }
+
+/** Hairlines on the metal parts. */
+export const brushed = {
+  /** Lower = wider lines. */
+  linesPerUnit: 120,
+  depth: 0.05,
+  contrast: 0.45,
+  /** How far reflections stretch across the lines. 0 to 1. */
+  stretch: 0.6,
+}
+
+/** Brand name on the outer right cup, in model units from the middle of the face. */
+export const engraving = { width: 0.2, y: -0.3, opacity: 0.7 }
 
 /* ----------------------------------------------------------------- Poses */
 
 export const poses = {
   hero: {
-    desktop: { position: [0, 0.42, 0], rotation: [6, -34, 0], scale: 0.92 },
-    mobile: { position: [0, 0.6, 0], rotation: [6, -34, 0], scale: 0.58 },
+    desktop: { position: [0, 0.35, 0], rotation: [4, -40, 0], scale: 0.87 },
+    mobile: { position: [0, 0.4, 0], rotation: [4, -40, 0], scale: 0.52 },
   },
 } satisfies Record<string, { desktop: Pose; mobile: Pose }>
 
@@ -108,8 +132,13 @@ export const motion = {
 /* -------------------------------------------------------------- Lighting */
 
 export const lighting = {
-  rimColor: '#dfe8ff',
+  /** Brightness of the studio around the model, as seen in the metal. */
+  room: '#2c2c2e',
+  /** Overall reflection strength: graphite hero, and the lighter colors in the steps. */
+  studio: { hero: 1, steps: 1.55 },
+  rimColor: '#eef2ff',
   rimIntensity: 60,
+  topIntensity: 40,
   floorGlow: '#8c97ad',
   floorGlowOpacity: 0.058,
 }
@@ -142,8 +171,8 @@ export const particles = {
      * minGap / maxGap: limits for the spacing, as a share of the letter size
      * x: sideways shift, share of screen height. baseline: from the top, share of screen height
      */
-    desktop: { size: 0.5, screenWidth: 0.6, maxScreenWidth: 0.88, minGap: 0.1, maxGap: 0.32, x: 0, baseline: 0.44 },
-    mobile: { size: 0.24, screenWidth: 0.88, maxScreenWidth: 0.88, minGap: 0.1, maxGap: 0.14, x: 0, baseline: 0.27 },
+    desktop: { size: 0.53, screenWidth: 0.7, maxScreenWidth: 0.88, minGap: 0.1, maxGap: 0.6, x: 0, baseline: 0.46 },
+    mobile: { size: 0.24, screenWidth: 0.88, maxScreenWidth: 0.88, minGap: 0.1, maxGap: 0.14, x: 0, baseline: 0.235 },
   },
 }
 
@@ -187,11 +216,11 @@ export const story = {
       side: 'left',
       headline: 'One dial.\nTotal control.',
       body: 'Volume, calls and tracks, all under your thumb.',
-      colors: { headband: '#f6bd9f', cushions: '#e8a381', cups: '#ffc9ab', rods: '#e9ebee' },
+      colors: { headband: '#ffcdb2', cushions: '#f0ab8a', cups: '#ffd2b9', rods: '#e9ebee' },
       glow: '#ff9466',
       glowOpacity: 0.075,
-      desktop: { position: [1.5, 0.43, 0.7], rotation: [12, -92, 0], scale: 0.84 },
-      mobile: { position: [0, 0.6, 0], rotation: [12, -78, 0], scale: 0.62 },
+      desktop: { position: [1.4, 0.36, 0.9], rotation: [8, -66, 0], scale: 0.84 },
+      mobile: { position: [0, 0.6, 0], rotation: [8, -62, 0], scale: 0.6 },
     },
     {
       id: 'lilac',
@@ -201,18 +230,18 @@ export const story = {
       colors: { headband: '#c5b3ec', cushions: '#a994da', cups: '#d2c0fa', rods: '#e9ebee' },
       glow: '#9b7dff',
       glowOpacity: 0.085,
-      desktop: { position: [-1.4, 0.34, 0.5], rotation: [2, -30, 0], scale: 0.88 },
-      mobile: { position: [0, 0.6, 0], rotation: [2, -30, 0], scale: 0.58 },
+      desktop: { position: [-1.4, 0.34, 0.6], rotation: [2, -20, 0], scale: 0.88 },
+      mobile: { position: [0, 0.6, 0], rotation: [2, -20, 0], scale: 0.58 },
     },
     {
       id: 'cream',
       side: 'left',
       headline: 'Barely there.',
       body: 'A padded band that spreads the weight evenly.',
-      colors: { headband: '#f3e6cc', cushions: '#dcc7a2', cups: '#fbe8c8', rods: '#e9ebee' },
+      colors: { headband: '#f3e6cc', cushions: '#ead7b6', cups: '#fbe8c8', rods: '#e9ebee' },
       glow: '#ffdf9e',
       glowOpacity: 0.065,
-      desktop: { position: [1.45, 0.42, 0.3], rotation: [34, 32, -6], scale: 0.9 },
+      desktop: { position: [1.45, 0.4, 0.4], rotation: [32, 32, -6], scale: 0.9 },
       mobile: { position: [0, 0.6, 0], rotation: [34, 32, -6], scale: 0.58 },
     },
   ] satisfies StoryStep[] as StoryStep[],
