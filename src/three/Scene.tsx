@@ -15,7 +15,7 @@ export interface SceneProps {
   onReady: () => void
   /** 0 to 1 */
   onProgress: (progress: number) => void
-  /** Called when the particles have formed the brand name. */
+  /** Called when the particles leave the icon for the word. */
   onFormed: () => void
 }
 

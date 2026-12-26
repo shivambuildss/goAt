@@ -6,15 +6,17 @@ import * as THREE from 'three'
 import { particles } from '../config'
 import { useIsCompact, useReducedMotion } from '../lib/useMediaQuery'
 import { storyState } from '../lib/storyState'
-import { layoutWord, loadWordFont } from './wordLayout'
+import { layoutIcon, layoutWord, loadWordFont } from './wordLayout'
 
 /** The word lives on its own layer so the floor does not mirror it. */
 const WORD_LAYER = 1
 
 const vertexShader = /* glsl */ `
   attribute vec3 aStart;
+  attribute vec3 aIcon;   // place in the goat icon; position is the place in the word
   attribute vec4 aSeed;   // x: delay, y: phase, z: size, w: 1 when loose
-  uniform float uForm;    // 0 scattered, 1 formed
+  uniform float uForm;    // 0 scattered, 1 icon formed
+  uniform float uMorph;   // 0 icon, 1 word
   uniform float uTime;
   uniform float uFade;    // opacity of the particles that form the letters
   uniform float uMaster;  // fades everything as the story starts
@@ -23,6 +25,7 @@ const vertexShader = /* glsl */ `
   uniform float uDistance;
   uniform float uUnit;    // 1% of the screen height
   uniform vec2 uRange;    // bottom, top of the letters
+  uniform vec2 uIconRange;
   uniform vec3 uTop;
   uniform vec3 uBottom;
   varying vec3 vColor;
@@ -34,7 +37,14 @@ const vertexShader = /* glsl */ `
     float loose = aSeed.w;
     float phase = aSeed.y * 6.2831;
 
-    vec3 p = mix(aStart, position, settle);
+    // icon to word: every dot leaves at its own moment, eases both ways and swings out a little
+    float m = clamp((uMorph - aSeed.z * 0.35) / 0.65, 0.0, 1.0);
+    float travel = m * m * m * (m * (m * 6.0 - 15.0) + 10.0);
+    float air = sin(m * 3.14159265) * (1.0 - loose);
+    vec3 place = mix(aIcon, position, travel);
+    place += vec3(cos(phase), sin(phase), sin(phase * 2.0)) * air * uUnit * 3.0;
+
+    vec3 p = mix(aStart, place, settle);
 
     // gusts: neighbours move together, and the push dies out on arrival
     vec3 gust = vec3(
@@ -50,13 +60,18 @@ const vertexShader = /* glsl */ `
       cos(uTime * 0.19 + phase * 2.0) * 2.2
     );
 
-    float height = clamp((position.y - uRange.x) / (uRange.y - uRange.x), 0.0, 1.0);
+    float height = mix(
+      clamp((aIcon.y - uIconRange.x) / (uIconRange.y - uIconRange.x), 0.0, 1.0),
+      clamp((position.y - uRange.x) / (uRange.y - uRange.x), 0.0, 1.0),
+      travel
+    );
     vColor = mix(uBottom, uTop, height);
     float twinkle = 0.5 + 0.3 * sin(uTime * 0.7 + phase * 5.0);
     vAlpha = smoothstep(0.0, 0.2, t) * mix(uFade, twinkle, loose) * uMaster;
 
     vec4 view = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = uSize * uPixelRatio * (0.7 + aSeed.z * 0.6 + loose * 0.3) * (uDistance / -view.z);
+    gl_PointSize = uSize * uPixelRatio * (0.7 + aSeed.z * 0.6 + loose * 0.3)
+      * mix(1.45, 1.0, max(travel, loose)) * (uDistance / -view.z);
     gl_Position = projectionMatrix * view;
   }
 `
@@ -79,7 +94,7 @@ interface Props {
   play: boolean
   /** Show the finished word at once. */
   skipIntro: boolean
-  /** Called when the letters are complete and start turning into sharp text. */
+  /** Called when the icon starts turning into the word: time for the hero text. */
   onFormed: () => void
 }
 
@@ -113,6 +128,7 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
         depthWrite: false,
         uniforms: {
           uForm: { value: 0 },
+          uMorph: { value: 0 },
           uTime: { value: 0 },
           uFade: { value: 1 },
           uMaster: { value: 1 },
@@ -121,6 +137,7 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
           uDistance: { value: particles.text.distance },
           uUnit: { value: 1 },
           uRange: { value: new THREE.Vector2() },
+          uIconRange: { value: new THREE.Vector2() },
           uTop: { value: rawColor(particles.text.gradient.top) },
           uBottom: { value: rawColor(particles.text.gradient.bottom) },
         },
@@ -139,9 +156,11 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
     if (!fontReady) return null
     const layout = layoutWord({ ...size, dpr }, compact, count)
     const { box, points } = layout
+    const icon = layoutIcon(size, compact, count)
     const looseCount = Math.round(count * particles.looseShare)
 
     const target = new Float32Array(count * 3)
+    const iconTarget = new Float32Array(count * 3)
     const start = new Float32Array(count * 3)
     const seed = new Float32Array(count * 4)
     const between = (min: number, max: number) => min + Math.random() * (max - min)
@@ -153,9 +172,12 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
         const reach = between(0.92, 1.25)
         target[i * 3] = box.x + Math.cos(angle) * box.width * 0.5 * reach
         target[i * 3 + 1] = box.y + Math.sin(angle) * box.height * 0.5 * reach
+        iconTarget.set(target.subarray(i * 3, i * 3 + 3), i * 3)
       } else {
         target[i * 3] = points[i * 2]
         target[i * 3 + 1] = points[i * 2 + 1]
+        iconTarget[i * 3] = icon.points[i * 2]
+        iconTarget[i * 3 + 1] = icon.points[i * 2 + 1]
       }
       start[i * 3] = size.width * between(0.6, 1.15)
       start[i * 3 + 1] = box.y + size.height * between(-0.4, 0.4)
@@ -164,6 +186,7 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
     }
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.BufferAttribute(target, 3))
+    geometry.setAttribute('aIcon', new THREE.BufferAttribute(iconTarget, 3))
     geometry.setAttribute('aStart', new THREE.BufferAttribute(start, 3))
     geometry.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4))
 
@@ -171,7 +194,7 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
     texture.colorSpace = THREE.SRGBColorSpace
     texture.generateMipmaps = false
     texture.minFilter = THREE.LinearFilter
-    return { ...layout, geometry, texture, looseCount }
+    return { ...layout, icon, geometry, texture, looseCount }
   }, [fontReady, size, dpr, compact, count])
 
   useEffect(
@@ -205,6 +228,7 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
     dust.uniforms.uPixelRatio.value = dpr
     dust.uniforms.uUnit.value = size.height / 100
     dust.uniforms.uRange.value.set(word.bottom, word.top)
+    dust.uniforms.uIconRange.value.set(word.icon.bottom, word.icon.top)
     text.map = word.texture
     text.needsUpdate = true
     if (finished.current) word.geometry.setDrawRange(0, word.looseCount)
@@ -219,7 +243,7 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
   useGSAP(
     () => {
       if (!play || !ready || finished.current) return
-      const { uForm, uFade } = dust.uniforms
+      const { uForm, uMorph, uFade } = dust.uniforms
       const finish = () => {
         finished.current = true
         geometry.current?.geometry.setDrawRange(0, geometry.current.looseCount)
@@ -227,19 +251,24 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
       if (reduced || skipIntro) {
         sharp.current.opacity = 1
         uForm.value = 1
+        uMorph.value = 1
         uFade.value = 0
         finish()
         onFormed()
         return
       }
-      const form = particles.seconds.form / particles.speed
-      const crossfade = particles.seconds.crossfade / particles.speed
+      const [form, hold, morph, crossfade] = (['form', 'hold', 'morph', 'crossfade'] as const).map(
+        (part) => particles.seconds[part] / particles.speed,
+      )
+      const leave = form + hold
+      const arrive = leave + morph
       gsap
         .timeline({ onComplete: finish })
         .fromTo(uForm, { value: 0 }, { value: 1, duration: form, ease: 'none' })
-        .call(onFormed, [], form)
-        .to(sharp.current, { opacity: 1, duration: crossfade * 0.7, ease: 'sine.inOut' }, form)
-        .to(uFade, { value: 0, duration: crossfade * 0.6, ease: 'sine.inOut' }, form + crossfade * 0.4)
+        .call(onFormed, [], leave)
+        .fromTo(uMorph, { value: 0 }, { value: 1, duration: morph, ease: 'none' }, leave)
+        .to(sharp.current, { opacity: 1, duration: crossfade * 0.7, ease: 'sine.inOut' }, arrive)
+        .to(uFade, { value: 0, duration: crossfade * 0.6, ease: 'sine.inOut' }, arrive + crossfade * 0.4)
     },
     { dependencies: [play, ready, reduced, skipIntro] },
   )

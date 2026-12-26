@@ -97,6 +97,7 @@ function Floor() {
             color="#1a1b1e"
             roughness={0.85}
             metalness={0}
+            depthWrite={false} // the icon behind the headphone reaches below the horizon
           />
         </mesh>
       )}

@@ -1,4 +1,5 @@
 import { brand, particles } from '../config'
+import { ICON_SIZE, iconPath } from '../lib/brandIcon'
 
 export interface WordLayout {
   /** Sharp text, drawn at screen resolution. */
@@ -42,6 +43,39 @@ function sideSpace(letter: string, left: number, width: number, sharedHeight: nu
     total[1] += b
   }
   return total.map((sum) => sum / canvas.height / px)
+}
+
+/**
+ * Points spread evenly over everything drawn on a canvas, ordered left to right.
+ * That order pairs up nearby points when one shape morphs into another.
+ */
+function samplePoints(ctx: CanvasRenderingContext2D, box: WordLayout['box'], count: number) {
+  const { width: w, height: h } = ctx.canvas
+  const pixels = ctx.getImageData(0, 0, w, h).data
+  const filled: number[] = []
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) if (pixels[(y * w + x) * 4 + 3] > 140) filled.push(y * w + x)
+  }
+  const points = new Float32Array(count * 2)
+  for (let i = 0; i < count && filled.length; i++) {
+    const p = filled[Math.floor(((i + Math.random()) / count) * filled.length)]
+    points[i * 2] = box.x + (((p % w) + Math.random()) / w - 0.5) * box.width
+    points[i * 2 + 1] = box.y + (0.5 - (Math.floor(p / w) + Math.random()) / h) * box.height
+  }
+  return points
+}
+
+/** Points of the goat icon, in the same space as the word. */
+export function layoutIcon(screen: { width: number; height: number }, compact: boolean, count: number) {
+  const { size, center, maxScreenWidth } = particles.icon[compact ? 'mobile' : 'desktop']
+  const side = Math.min(size * screen.height, maxScreenWidth * screen.width)
+  const box = { x: 0, y: screen.height * (0.5 - center), width: side, height: side }
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 640
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.scale(canvas.width / ICON_SIZE, canvas.height / ICON_SIZE)
+  ctx.fill(new Path2D(iconPath))
+  return { points: samplePoints(ctx, box, count), top: box.y + side / 2, bottom: box.y - side / 2 }
 }
 
 /**
@@ -127,16 +161,7 @@ export function layoutWord(
 
   // Collect every filled pixel, then pick evenly spaced ones
   const sample = draw(Math.min(1, 900 / width), () => '#fff')
-  const { width: sw, height: sh } = sample.canvas
-  const pixels = sample.ctx.getImageData(0, 0, sw, sh).data
-  const filled: number[] = []
-  for (let i = 0; i < sw * sh; i++) if (pixels[i * 4 + 3] > 140) filled.push(i)
-  const points = new Float32Array(count * 2)
-  for (let i = 0; i < count && filled.length; i++) {
-    const p = filled[Math.floor(((i + Math.random()) / count) * filled.length)]
-    points[i * 2] = box.x + (((p % sw) + Math.random()) / sw - 0.5) * width
-    points[i * 2 + 1] = box.y + (0.5 - (Math.floor(p / sw) + Math.random()) / sh) * height
-  }
+  const points = samplePoints(sample.ctx, box, count)
 
   return {
     canvas,

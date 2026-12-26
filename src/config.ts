@@ -124,8 +124,11 @@ export const poses = {
 
 /** float.resumeAfter: seconds without scrolling before floating starts again */
 export const motion = {
-  /** settledAt: when the particles start, as a share of the entrance duration */
-  entrance: { duration: 2.4, spinDegrees: 200, rise: 0.5, settledAt: 0.7 },
+  /**
+   * settledAt: when the particles start, as a share of the entrance duration
+   * iconScale: size of the headphone while the goat icon is behind it. It grows as the word forms.
+   */
+  entrance: { duration: 2.4, spinDegrees: 200, rise: 0.5, settledAt: 0.1, iconScale: { desktop: 0.7, mobile: 0.52 } },
   float: { height: 0.045, tiltDegrees: 1.6, swayDegrees: 5, seconds: 7, resumeAfter: 0.3 },
 }
 
@@ -149,7 +152,17 @@ export const particles = {
   count: { desktop: 8000, mobile: 2500 },
   /** 1 = normal. 2 = twice as fast. */
   speed: 1,
-  seconds: { form: 2.2, crossfade: 0.8 },
+  /**
+   * form: dots gather into the goat icon. hold: the icon stands still.
+   * morph: icon becomes the word. crossfade: dots become sharp text.
+   * Keep the total under 3.7 so the whole intro stays under 4 seconds.
+   */
+  seconds: { form: 1.2, hold: 0.8, morph: 0.95, crossfade: 0.5 },
+  /** Goat icon. size and center (from the top) are shares of the screen height; it never passes maxScreenWidth. */
+  icon: {
+    desktop: { size: 0.88, center: 0.48, maxScreenWidth: 0.9 },
+    mobile: { size: 0.5, center: 0.31, maxScreenWidth: 0.92 },
+  },
   /** Dot size in pixels. */
   size: 3,
   /** Share of particles that stay behind as drifting dust. */

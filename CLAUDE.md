@@ -35,6 +35,8 @@ Use the latest mutually compatible versions. GSAP is the animation library here;
 - The loose fibres are on layer 1 and left out of the floor reflection.
 - The model goes through `fitModel` (auto-center, auto-scale).
 - The brand word lives in the main canvas on layer 1, behind the headphone and hidden from the floor reflection. Particles and sharp text share one layout (`wordLayout.ts`).
+- Intro: particles form the goat icon, hold 0.8s, then morph into the word. The whole intro stays under 4 seconds (`particles.seconds`).
+- The icon shape lives in `src/lib/brandIcon.ts` (nav, footer, particles). `public/favicon.svg` is a copy: change both.
 - No remote HDRIs: lighting is built from Lightformers.
 - Do not set React state inside `useFrame`; mutate refs.
 

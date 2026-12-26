@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
 import { useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
-import { motion, story, type Pose } from '../config'
+import { motion, particles, story, type Pose } from '../config'
 import { useIsCompact, useReducedMotion } from '../lib/useMediaQuery'
 import { currentStep, storyState } from '../lib/storyState'
 import { mixPose } from './storyMix'
@@ -35,22 +35,30 @@ export function ModelRig({ play, skipIntro, onSettled, children }: Props) {
   useGSAP(
     () => {
       const group = entrance.current!
-      const { duration, spinDegrees, rise, settledAt } = motion.entrance
+      const { duration, spinDegrees, rise, settledAt, iconScale } = motion.entrance
       if (reduced || skipIntro) {
         group.rotation.y = 0
         group.position.y = 0
+        group.scale.setScalar(1)
         floating.current.amount = 1
         if (play) onSettled()
         return
       }
       group.rotation.y = rad(-spinDegrees)
       group.position.y = -rise
+      group.scale.setScalar(iconScale[layout])
+      const { form, hold, morph } = particles.seconds
       if (!play) return
       gsap
         .timeline()
         .to(group.rotation, { y: 0, duration, ease: 'expo.out' })
         .to(group.position, { y: 0, duration: duration * 0.8, ease: 'power3.out' }, 0)
         .to(floating.current, { amount: 1, duration: 2, ease: 'sine.inOut' }, duration * 0.55)
+        .to(
+          group.scale,
+          { x: 1, y: 1, z: 1, duration: (morph * 1.2) / particles.speed, ease: 'power2.inOut' },
+          duration * settledAt + (form + hold) / particles.speed,
+        )
         .call(onSettled, [], duration * settledAt)
     },
     { dependencies: [play, reduced, skipIntro] },

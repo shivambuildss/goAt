@@ -1,4 +1,5 @@
 import { brand, nav } from '../config'
+import { BrandIcon } from './BrandIcon'
 import { BuyButton } from './BuyButton'
 
 export function Nav({ showBuy }: { showBuy: boolean }) {
@@ -11,7 +12,8 @@ export function Nav({ showBuy }: { showBuy: boolean }) {
         {nav.skipLabel}
       </a>
       <nav aria-label="Main" className="mx-auto flex h-15 max-w-[1400px] items-center justify-between px-5 md:px-10">
-        <a href="#top" className="flex h-11 items-center text-xl font-semibold tracking-[-0.04em]">
+        <a href="#top" className="flex h-11 items-center gap-2 text-xl font-semibold tracking-[-0.04em]">
+          <BrandIcon className="size-7" />
           {brand.name}
         </a>
         <div className="flex items-center gap-8">

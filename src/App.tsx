@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { Footer } from './components/Footer'
 import { Hero } from './components/Hero'
 import { Loader } from './components/Loader'
 import { Nav } from './components/Nav'
@@ -45,6 +46,7 @@ export default function App() {
         </Stage>
         <NextSection />
       </main>
+      <Footer />
     </>
   )
 }
