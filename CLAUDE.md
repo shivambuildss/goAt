@@ -29,10 +29,10 @@ Use the latest mutually compatible versions. GSAP is the animation library here;
 
 ## 3D rules
 
-- The model is `/public/models/headphone.glb`. If it is missing or fails to load, use the placeholder in `src/three/placeholder.ts`.
+- The headphone built in `src/three/headphoneModel.ts` is the FINAL model, not a placeholder. Keep its shape, materials and lighting unless the user asks for a change. There is no GLB.
 - Four recolorable parts: `headband`, `cushions`, `cups`, `rods`. Rods stay chrome.
-- Map real GLB material names in `model.materialNames` in the config. Nothing else should need to change.
-- Every model goes through `fitModel` (auto-center, auto-scale).
+- The model goes through `fitModel` (auto-center, auto-scale).
+- The brand word lives in the main canvas on layer 1, behind the headphone and hidden from the floor reflection. Particles and sharp text share one layout (`wordLayout.ts`).
 - No remote HDRIs: lighting is built from Lightformers.
 - Do not set React state inside `useFrame`; mutate refs.
 

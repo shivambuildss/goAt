@@ -1,6 +1,7 @@
 import { useProgress } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { BrandWord } from './BrandWord'
 import { Headphone } from './Headphone'
 import { HeroRig } from './HeroRig'
 import { Studio } from './Studio'
@@ -11,6 +12,8 @@ export interface SceneProps {
   onReady: () => void
   /** 0 to 1 */
   onProgress: (progress: number) => void
+  /** Called when the particles have formed the brand name. */
+  onFormed: () => void
 }
 
 function ReadySignal({ onReady }: Pick<SceneProps, 'onReady'>) {
@@ -22,7 +25,9 @@ function ReadySignal({ onReady }: Pick<SceneProps, 'onReady'>) {
 }
 
 /** Everything that needs three.js. Loaded as its own chunk, after the page shell. */
-export default function Scene({ ready, onReady, onProgress }: SceneProps) {
+export default function Scene({ ready, onReady, onProgress, onFormed }: SceneProps) {
+  const [settled, setSettled] = useState(false)
+  const handleSettled = useCallback(() => setSettled(true), [])
   const progress = useProgress((s) => s.progress)
   useEffect(() => onProgress(progress / 100), [progress, onProgress])
 
@@ -30,7 +35,8 @@ export default function Scene({ ready, onReady, onProgress }: SceneProps) {
     <Canvas dpr={[1, 2]} camera={{ position: [0, 0.35, 6.2], fov: 32 }}>
       <Suspense fallback={null}>
         <Studio />
-        <HeroRig play={ready}>
+        <BrandWord play={settled} onFormed={onFormed} />
+        <HeroRig play={ready} onSettled={handleSettled}>
           <Headphone />
         </HeroRig>
         <ReadySignal onReady={onReady} />

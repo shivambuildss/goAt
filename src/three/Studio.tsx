@@ -2,6 +2,7 @@ import { Environment, Lightformer, MeshReflectorMaterial } from '@react-three/dr
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { lighting } from '../config'
+import { useIsCompact } from '../lib/useMediaQuery'
 
 const FLOOR_Y = -0.78
 
@@ -31,9 +32,13 @@ const glowFragment = /* glsl */ `
   uniform float uOpacity;
   varying vec2 vFloor;
   void main() {
-    float glow = pow(smoothstep(1.0, 0.0, length(vFloor / vec2(3.0, 1.9))), 2.2);
+    // y points away from the viewer; the glow reaches further that way to soften its back edge
+    float depth = vFloor.y > 0.0 ? 5.5 : 1.9;
+    float d = length(vFloor / vec2(3.2, depth));
+    float glow = exp(-4.5 * d * d) * smoothstep(1.6, 0.6, d);
     // the reflective floor only shows in a pool around the model, then fades to pure black
-    float cover = smoothstep(0.1, 1.0, length((vFloor + vec2(0.0, 0.7)) / vec2(2.6, 2.7)));
+    vec2 pool = vFloor + vec2(0.0, 0.7);
+    float cover = smoothstep(0.1, 1.0, length(pool / vec2(2.6, pool.y > 0.0 ? 3.6 : 2.7)));
     // tiny dither hides banding on black
     float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 160.0;
     gl_FragColor = vec4(uColor * max(glow * uOpacity + grain * step(0.001, glow), 0.0), cover);
@@ -42,6 +47,8 @@ const glowFragment = /* glsl */ `
 `
 
 function Floor() {
+  // On compact screens the text sits where the reflection would be, so only the glow is drawn
+  const reflective = !useIsCompact()
   const uniforms = useMemo(
     () => ({
       uColor: { value: new THREE.Color(lighting.floorGlow) },
@@ -51,22 +58,24 @@ function Floor() {
   )
   return (
     <group position-y={FLOOR_Y}>
-      <mesh rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[30, 30]} />
-        <MeshReflectorMaterial
-          resolution={1024}
-          blur={[260, 90]}
-          mixBlur={0.8}
-          mixStrength={42}
-          mirror={1}
-          depthScale={1}
-          minDepthThreshold={0.2}
-          maxDepthThreshold={1.3}
-          color="#1a1b1e"
-          roughness={0.85}
-          metalness={0}
-        />
-      </mesh>
+      {reflective && (
+        <mesh rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[30, 30]} />
+          <MeshReflectorMaterial
+            resolution={1024}
+            blur={[260, 90]}
+            mixBlur={0.8}
+            mixStrength={42}
+            mirror={1}
+            depthScale={1}
+            minDepthThreshold={0.2}
+            maxDepthThreshold={1.3}
+            color="#1a1b1e"
+            roughness={0.85}
+            metalness={0}
+          />
+        </mesh>
+      )}
       <mesh rotation-x={-Math.PI / 2} position-y={0.004}>
         <planeGeometry args={[30, 30]} />
         <shaderMaterial

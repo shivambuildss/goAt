@@ -73,22 +73,16 @@ export const finishes: Record<Part, { roughness: number; metalness: number }> = 
 /* ----------------------------------------------------------------- Model */
 
 export const model = {
-  /** Path inside /public. A placeholder is shown while this file is missing. */
-  file: 'models/headphone.glb',
-  /** Final height in scene units. Any model is auto-scaled to this and centered. */
+  /** Final height in scene units. */
   height: 2.3,
-  /** Degrees. Use this if the real GLB does not face the viewer. */
-  rotationFix: [0, 0, 0] as Vec3,
-  /**
-   * Material names found in the GLB, per part. Case-insensitive; list as many as you need.
-   * In dev, the browser console prints any GLB material names that are not mapped.
-   */
-  materialNames: {
-    headband: ['headband'],
-    cushions: ['cushions'],
-    cups: ['cups'],
-    rods: ['rods'],
-  } as Record<Part, string[]>,
+}
+
+/** Fabric on the ear cushions and headband pad. */
+export const weave = {
+  /** Repeats per unit. Lower = larger weave. */
+  density: 4.4,
+  /** 0 = smooth, 1 = deep */
+  strength: 0.26,
 }
 
 /* ----------------------------------------------------------------- Poses */
@@ -103,7 +97,8 @@ export const poses = {
 /* ---------------------------------------------------------------- Motion */
 
 export const motion = {
-  entrance: { duration: 2.4, spinDegrees: 200, rise: 0.5 },
+  /** settledAt: when the particles start, as a share of the entrance duration */
+  entrance: { duration: 2.4, spinDegrees: 200, rise: 0.5, settledAt: 0.7 },
   float: { height: 0.045, tiltDegrees: 1.6, swayDegrees: 5, seconds: 7 },
 }
 
@@ -113,5 +108,37 @@ export const lighting = {
   rimColor: '#dfe8ff',
   rimIntensity: 60,
   floorGlow: '#8c97ad',
-  floorGlowOpacity: 0.09,
+  floorGlowOpacity: 0.058,
+}
+
+/* ------------------------------------------------------- Particles + word */
+
+export const particles = {
+  count: { desktop: 8000, mobile: 2500 },
+  /** 1 = normal. 2 = twice as fast. */
+  speed: 1,
+  seconds: { form: 2.2, crossfade: 0.8 },
+  /** Dot size in pixels. */
+  size: 3,
+  /** Share of particles that stay behind as drifting dust. */
+  looseShare: 0.016,
+  text: {
+    /** brand.name split at the points where the headband passes in front. */
+    groups: ['g', 'oA', 't'],
+    weight: 700,
+    /** Extra space between letters inside a group, share of the letter size. */
+    letterSpacing: 0.05,
+    gradient: { top: '#ffffff', bottom: '#77777d' },
+    /** Distance from the camera. Must stay behind the headphone (about 7.5 or more). */
+    distance: 8,
+    /**
+     * size: letter size as a share of screen height, so it scales with the headphone
+     * screenWidth: target width of the whole word; the gaps around the headband flex to reach it
+     * maxScreenWidth: the word shrinks rather than pass this
+     * minGap / maxGap: limits for those gaps, as a share of the letter size
+     * x: sideways shift, share of screen height. baseline: from the top, share of screen height
+     */
+    desktop: { size: 0.5, screenWidth: 0.6, maxScreenWidth: 0.88, minGap: 0.03, maxGap: 0.3, x: 0, baseline: 0.395 },
+    mobile: { size: 0.24, screenWidth: 0.88, maxScreenWidth: 0.88, minGap: 0.03, maxGap: 0.05, x: 0, baseline: 0.27 },
+  },
 }

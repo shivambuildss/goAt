@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { brand } from './src/config.ts'
 
 /**
- * Lists the files in public/models and public/media at build time, so the app
+ * Lists the files in public/media at build time, so the app
  * knows what is missing without making requests that would 404.
  */
 function mediaManifest(): Plugin {
@@ -15,7 +15,7 @@ function mediaManifest(): Plugin {
   let publicDir = ''
 
   const list = () =>
-    ['models', 'media'].flatMap((folder) => {
+    ['media'].flatMap((folder) => {
       const dir = join(publicDir, folder)
       if (!existsSync(dir)) return []
       return readdirSync(dir, { recursive: true, withFileTypes: true })

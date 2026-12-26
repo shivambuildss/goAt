@@ -4,16 +4,22 @@ import gsap from 'gsap'
 import { useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { motion, poses } from '../config'
-import { useIsMobile, useReducedMotion } from '../lib/useMediaQuery'
+import { useIsCompact, useReducedMotion } from '../lib/useMediaQuery'
 
 const rad = THREE.MathUtils.degToRad
+
+interface Props {
+  play: boolean
+  onSettled: () => void
+  children: ReactNode
+}
 
 /**
  * Three nested groups so motions never fight each other:
  * pose (config) > entrance (GSAP, once) > float (every frame).
  */
-export function HeroRig({ play, children }: { play: boolean; children: ReactNode }) {
-  const pose = poses.hero[useIsMobile() ? 'mobile' : 'desktop']
+export function HeroRig({ play, onSettled, children }: Props) {
+  const pose = poses.hero[useIsCompact() ? 'mobile' : 'desktop']
   const reduced = useReducedMotion()
   const entrance = useRef<THREE.Group>(null)
   const float = useRef<THREE.Group>(null)
@@ -22,10 +28,11 @@ export function HeroRig({ play, children }: { play: boolean; children: ReactNode
   useGSAP(
     () => {
       const group = entrance.current!
-      const { duration, spinDegrees, rise } = motion.entrance
+      const { duration, spinDegrees, rise, settledAt } = motion.entrance
       if (reduced) {
         group.rotation.y = 0
         group.position.y = 0
+        if (play) onSettled()
         return
       }
       group.rotation.y = rad(-spinDegrees)
@@ -36,6 +43,7 @@ export function HeroRig({ play, children }: { play: boolean; children: ReactNode
         .to(group.rotation, { y: 0, duration, ease: 'expo.out' })
         .to(group.position, { y: 0, duration: duration * 0.8, ease: 'power3.out' }, 0)
         .to(floatAmount.current, { value: 1, duration: 2, ease: 'sine.inOut' }, duration * 0.55)
+        .call(onSettled, [], duration * settledAt)
     },
     { dependencies: [play, reduced] },
   )

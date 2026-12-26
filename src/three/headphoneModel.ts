@@ -1,7 +1,8 @@
 import * as THREE from 'three'
+import { weave } from '../config'
 import type { PartMaterials } from './materials'
 
-/* Placeholder headphone. Used only while the real GLB is missing. */
+/* The goAt One, built entirely in code. */
 
 type ProfilePoint = [x: number, radius: number, corner?: number]
 
@@ -84,7 +85,7 @@ function gridGeometry(rows: THREE.Vector3[][], uvScale: number, flatUv = false) 
 const CUP = { ry: 0.6, rz: 0.49 }
 
 /** Lofts a side profile around the oval cup outline. Outer face is +x. */
-function loft(profile: ProfilePoint[], uvScale = 6, flatUv = false) {
+function loft(profile: ProfilePoint[], uvScale = weave.density, flatUv = false) {
   const segments = 128
   const rows = roundProfile(profile).map(({ x, y: radius }) =>
     Array.from({ length: segments }, (_, j) => {
@@ -102,10 +103,12 @@ function arch(options: {
   from: number
   to: number
   width: (t: number) => number
-  thickness: number
+  thickness: (t: number) => number
+  /** Moves the bar inwards from the arc, towards the head. */
+  inset?: (t: number) => number
   uvScale?: number
 }) {
-  const { rx, ry, from, to, width, thickness, uvScale = 6 } = options
+  const { rx, ry, from, to, width, thickness, uvScale = weave.density, inset = () => 0 } = options
   const steps = 120
   const around = 48
   const rows: THREE.Vector3[][] = []
@@ -119,22 +122,19 @@ function arch(options: {
     const cap = Math.sqrt(1 - (1 - edge) ** 2)
     rows.push(
       Array.from({ length: around }, (_, j) => {
-        const [n, z] = outline((j / around) * Math.PI * 2, thickness * cap, width(t) * cap, 3)
-        return center.clone().addScaledVector(normal, n).setZ(z)
+        const [n, z] = outline((j / around) * Math.PI * 2, thickness(t) * cap, width(t) * cap, 3)
+        return center.clone().addScaledVector(normal, n - inset(t)).setZ(z)
       }),
     )
   }
   return gridGeometry(rows, uvScale)
 }
 
-export function createPlaceholder(materials: PartMaterials) {
-  const [headband] = materials.headband
-  const [cushions] = materials.cushions
-  const [cups] = materials.cups
-  const [rods] = materials.rods
+export function createHeadphone(materials: PartMaterials) {
+  const { headband, cushions, cups, rods } = materials
 
   const root = new THREE.Group()
-  root.name = 'placeholder-headphone'
+  root.name = 'goat-one'
   const add = (
     parent: THREE.Object3D,
     name: string,
@@ -153,13 +153,26 @@ export function createPlaceholder(materials: PartMaterials) {
   add(
     root,
     'headband',
-    arch({ rx: 0.99, ry: 1.02, from: 10, to: 170, width: bulge(0.11, 0.2), thickness: 0.034 }),
+    arch({ rx: 0.99, ry: 1.02, from: 10, to: 170, width: bulge(0.11, 0.2), thickness: () => 0.034 }),
     headband,
   )
+  // The pad shares the headband's arc. Towards both ends it thins out and sinks
+  // into the band, so it tapers to a soft point instead of stopping at an edge.
+  const swell = (t: number) => THREE.MathUtils.smootherstep(Math.min(t, 1 - t), 0, 0.36)
+  const mix = THREE.MathUtils.lerp
   add(
     root,
     'headband-pad',
-    arch({ rx: 0.925, ry: 0.945, from: 38, to: 142, width: bulge(0.1, 0.175), thickness: 0.052 }),
+    arch({
+      rx: 0.99,
+      ry: 1.02,
+      from: 14,
+      to: 166,
+      // almost no width where it leaves the band (swell 0.12), full width at the top
+      width: (t) => mix(0.006, 0.175, Math.max(0, (swell(t) - 0.1) / 0.9) ** 0.7),
+      thickness: (t) => mix(0.01, 0.052, swell(t)),
+      inset: (t) => mix(0.012, 0.07, swell(t)),
+    }),
     cushions,
   )
 
@@ -185,7 +198,7 @@ export function createPlaceholder(materials: PartMaterials) {
     [-0.12, 0.8],
   ])
   // Speaker mesh, with a flat pattern so it does not pinch in the middle
-  const speakerGeometry = loft([[-0.2, 0], [-0.2, 0.3], [-0.2, 0.64]], 9, true)
+  const speakerGeometry = loft([[-0.2, 0], [-0.2, 0.3], [-0.2, 0.64]], weave.density * 1.3, true)
   const ring = new THREE.CatmullRomCurve3(
     Array.from({ length: 96 }, (_, i) => {
       const [y, z] = outline((i / 96) * Math.PI * 2, CUP.ry * 0.622, CUP.rz * 0.622)

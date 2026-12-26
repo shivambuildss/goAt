@@ -12,4 +12,5 @@ export function useMediaQuery(query: string) {
 }
 
 export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)')
-export const useIsMobile = () => useMediaQuery('(max-width: 767px)')
+/** Phones, and any screen too narrow to put text beside the headphone. */
+export const useIsCompact = () => useMediaQuery('(max-width: 767px), (max-aspect-ratio: 6/5)')
