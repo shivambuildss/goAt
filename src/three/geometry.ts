@@ -42,6 +42,34 @@ export function superellipse(angle: number, a: number, b: number, power: number)
   return [Math.sign(c) * Math.abs(c) ** e * a, Math.sign(s) * Math.abs(s) ** e * b]
 }
 
+/**
+ * Halves the triangles of a grid along its long direction, for phones. Points and
+ * normals stay as they are, so the shading keeps its full quality.
+ */
+export function thin(geometry: THREE.BufferGeometry, along: 'rows' | 'columns') {
+  const { columns, flipped } = geometry.userData as { columns: number; flipped: boolean }
+  const rowCount = geometry.getAttribute('position').count / columns
+  const every = (count: number, halve: boolean) =>
+    Array.from({ length: count }, (_, i) => i).filter(
+      // both ends, and the rows that close them, always stay
+      (i) => !halve || i % 2 === 0 || i === 1 || i >= count - 2,
+    )
+  const rows = every(rowCount, along === 'rows')
+  const cols = every(columns, along === 'columns')
+  const index: number[] = []
+  for (let r = 0; r < rows.length - 1; r++) {
+    for (let k = 0; k < cols.length - 1; k++) {
+      const a = rows[r] * columns + cols[k]
+      const b = rows[r] * columns + cols[k + 1]
+      const c = rows[r + 1] * columns + cols[k]
+      const d = rows[r + 1] * columns + cols[k + 1]
+      index.push(...(flipped ? [b, a, c, d, b, c] : [a, b, c, b, d, c]))
+    }
+  }
+  geometry.setIndex(index)
+  return geometry
+}
+
 /** Builds a closed tube-like mesh from rows of points. The last column repeats the first. */
 export function gridGeometry(rows: THREE.Vector3[][], uvs?: [number, number][][]) {
   const columns = rows[0].length
@@ -79,6 +107,7 @@ export function gridGeometry(rows: THREE.Vector3[][], uvs?: [number, number][][]
   }
 
   const geometry = new THREE.BufferGeometry()
+  geometry.userData = { columns, flipped: volume < 0 }
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   // Baked shadow, white = none

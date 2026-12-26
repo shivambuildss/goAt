@@ -9,6 +9,7 @@ import {
   roundProfile,
   smoothProfile,
   superellipse,
+  thin,
   sweep,
   turned,
   type SweepRow,
@@ -382,8 +383,13 @@ type ProfileRow = [number, number]
 
 /* -------------------------------------------------------------- Assembly */
 
-export function createHeadphone(materials: HeadphoneMaterials) {
+/** `light` has fewer triangles and fibre layers, for phones. */
+export function createHeadphone(materials: HeadphoneMaterials, light = false) {
   const { headband, cushions, cups, rods, trim, thread, fuzz, dark } = materials
+
+  const layers = knit.fuzz.layers[light ? 'mobile' : 'desktop']
+  const around = (geometry: THREE.BufferGeometry) => (light ? thin(geometry, 'columns') : geometry)
+  const lengthwise = (geometry: THREE.BufferGeometry) => (light ? thin(geometry, 'rows') : geometry)
 
   const root = new THREE.Group()
   root.name = 'goat-one'
@@ -401,9 +407,9 @@ export function createHeadphone(materials: HeadphoneMaterials) {
   /** Fabric with a layer of loose fibres on top. */
   const addPlush = (parent: THREE.Object3D, name: string, geometry: THREE.BufferGeometry) => {
     add(parent, name, geometry, cushions)
-    const fibres = new THREE.InstancedMesh(geometry, fuzz, knit.fuzz.layers)
+    const fibres = new THREE.InstancedMesh(geometry, fuzz, layers)
     const still = new THREE.Matrix4()
-    for (let i = 0; i < knit.fuzz.layers; i++) fibres.setMatrixAt(i, still)
+    for (let i = 0; i < layers; i++) fibres.setMatrixAt(i, still)
     fibres.name = `${name}-fuzz`
     // Drawn over the brand word (2, 3), and left out of the floor reflection
     fibres.renderOrder = 4
@@ -412,9 +418,9 @@ export function createHeadphone(materials: HeadphoneMaterials) {
     parent.add(fibres)
   }
 
-  add(root, 'headband', bandGeometry(), headband)
+  add(root, 'headband', lengthwise(bandGeometry()), headband)
   for (const sign of [-1, 1]) add(root, 'headband-edge', bandEdgeGeometry(sign), trim)
-  addPlush(root, 'headband-pad', padGeometry())
+  addPlush(root, 'headband-pad', lengthwise(padGeometry()))
   add(root, 'stitches', stitchGeometry(), thread)
 
   const cupMatrix = new THREE.Matrix4().compose(
@@ -424,11 +430,11 @@ export function createHeadphone(materials: HeadphoneMaterials) {
   )
   const hingeInCup = HINGE.clone().applyMatrix4(cupMatrix.clone().invert())
   const shapes = {
-    shell: shellGeometry(),
-    rim: rimGeometry(),
+    shell: around(shellGeometry()),
+    rim: around(rimGeometry()),
     face: faceGeometry(),
-    cushion: cushionGeometry(),
-    speaker: speakerGeometry(),
+    cushion: around(cushionGeometry()),
+    speaker: around(speakerGeometry()),
     piping: pipingGeometry(),
     yoke: yokeGeometry(hingeInCup),
     strut: strutGeometry(hingeInCup),

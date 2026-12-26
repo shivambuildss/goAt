@@ -26,7 +26,7 @@ export function syncColors({ cups, cushions, trim, fuzz, thread }: HeadphoneMate
   thread.color.copy(cushions.color).lerp(white, 0.35)
 }
 
-export function createMaterials(colors: PartColors): HeadphoneMaterials {
+export function createMaterials(colors: PartColors, light = false): HeadphoneMaterials {
   const part = (name: Part) =>
     new THREE.MeshPhysicalMaterial({ name, color: colors[name], ...finishes[name] })
 
@@ -41,7 +41,7 @@ export function createMaterials(colors: PartColors): HeadphoneMaterials {
   addBrushed(rods, 0.15)
 
   const fuzz = new THREE.MeshStandardMaterial({ name: 'fuzz', roughness: 1, vertexColors: true, transparent: true, depthWrite: false })
-  addFuzz(fuzz)
+  addFuzz(fuzz, light)
 
   const materials: HeadphoneMaterials = {
     headband,

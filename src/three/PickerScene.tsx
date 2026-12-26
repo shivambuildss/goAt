@@ -1,7 +1,7 @@
 import { useGSAP } from '@gsap/react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { motion, picker, quality, type Colorway, type Part } from '../config'
 import { useReducedMotion } from '../lib/useMediaQuery'
@@ -65,13 +65,29 @@ function Model({ color }: { color: Colorway }) {
   )
 }
 
+/** Prepares the shaders in the background, so the first drawing does not stop the scroll. */
+function Prepare({ onDone }: { onDone: () => void }) {
+  const { gl, scene, camera } = useThree()
+  useEffect(() => {
+    let active = true
+    const done = () => active && onDone()
+    gl.compileAsync(scene, camera).then(done, done)
+    return () => {
+      active = false
+    }
+  }, [gl, scene, camera, onDone])
+  return null
+}
+
 /** Second, small canvas for the color picker. Draws only while on screen. */
 export default function PickerScene({ color, active }: { color: Colorway; active: boolean }) {
+  const [prepared, setPrepared] = useState(false)
+  const handleDone = useCallback(() => setPrepared(true), [])
   return (
     <Canvas
-      className="!absolute inset-0"
+      className={`!absolute inset-0 transition-opacity duration-700 ${prepared ? '' : 'opacity-0'}`}
       resize={{ scroll: false }}
-      frameloop={active ? 'always' : 'never'}
+      frameloop={active && prepared ? 'always' : 'never'}
       dpr={Math.min(window.devicePixelRatio, quality.pixelRatio.max)}
       camera={{ position: [0, 0.35, 6.2], fov: 32 }}
     >
@@ -79,6 +95,7 @@ export default function PickerScene({ color, active }: { color: Colorway; active
         <Softboxes />
         <Spots />
         <Model color={color} />
+        <Prepare onDone={handleDone} />
       </Suspense>
     </Canvas>
   )

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { colorways, finishImage, picker, product } from '../config'
 import { formattedPrice } from '../lib/format'
 import { useInView } from '../lib/useInView'
+import { useIsCompact } from '../lib/useMediaQuery'
 import { useReveal } from '../lib/useReveal'
 import { BuyButton } from './BuyButton'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -14,6 +15,7 @@ export function ColorPicker() {
   const [color, setColor] = useState(colorways[0])
   const near = useInView(root, '100% 0px')
   const onScreen = useInView(root)
+  const compact = useIsCompact()
   // Built once when first needed, then kept
   const [wanted, setWanted] = useState(false)
   useEffect(() => {
@@ -29,7 +31,19 @@ export function ColorPicker() {
           className="grid items-center overflow-hidden rounded-[1.75rem] bg-[#111113] md:min-h-[clamp(28rem,40vw,36rem)] md:grid-cols-[1.15fr_1fr]"
         >
           <div className="relative h-[22rem] md:h-full" role="img" aria-label={`${product.name}, ${color.name}`}>
-            {wanted && (
+            {/* Phones fade between ready-made pictures: a second 3D scene made scrolling stutter */}
+            {wanted &&
+              compact &&
+              colorways.map((option) => (
+                <img
+                  key={option.id}
+                  src={finishImage(option.id)}
+                  alt=""
+                  decoding="async"
+                  className={`absolute inset-0 size-full object-contain transition duration-500 ease-out motion-reduce:transition-none ${option.id === color.id ? '' : 'scale-95 opacity-0'}`}
+                />
+              ))}
+            {wanted && !compact && (
               <ErrorBoundary
                 fallback={<img src={finishImage(color.id)} alt="" className="absolute inset-0 size-full object-contain" />}
               >

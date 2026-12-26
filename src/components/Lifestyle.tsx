@@ -10,11 +10,15 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const { early, play, textAt, text, hold, maxSpeed } = lifestyle.scroll
 
+/** Upright phones, whose view fits inside the cropped video. */
+const isUprightPhone = () => window.matchMedia('(max-width: 767px) and (max-aspect-ratio: 9/13)').matches
+
 /** Full-width video, pinned with CSS sticky. It never plays by itself: scrolling moves it. */
 export function Lifestyle({ visible }: { /** False while the loader covers the page. */ visible: boolean }) {
   const root = useRef<HTMLElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [near, setNear] = useState(false)
+  const [source] = useState(() => (isUprightPhone() ? lifestyle.videoMobile : lifestyle.video))
   const reduced = useReducedMotion()
   const visibleRef = useRef(visible)
   useEffect(() => {
@@ -83,7 +87,7 @@ export function Lifestyle({ visible }: { /** False while the loader covers the p
         <div className="absolute inset-x-0 top-0 h-[74svh] wide:h-full">
           <video
             ref={video}
-            src={near ? lifestyle.video : undefined}
+            src={near ? source : undefined}
             poster={lifestyle.poster}
             muted
             playsInline

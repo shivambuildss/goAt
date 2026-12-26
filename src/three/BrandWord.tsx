@@ -107,6 +107,8 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
   const height = useThree((s) => s.size.height)
   const size = useMemo(() => ({ width, height }), [width, height])
   const dpr = useThree((s) => s.viewport.dpr)
+  // The word keeps the sharpness it was made with: lowering it mid-scroll must not rebuild it
+  const [wordDpr] = useState(dpr)
   const [fontReady, setFontReady] = useState(false)
   const group = useRef<THREE.Group>(null)
   const finished = useRef(false)
@@ -157,7 +159,7 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
 
   const word = useMemo(() => {
     if (!fontReady) return null
-    const layout = layoutWord({ ...size, dpr }, compact, count)
+    const layout = layoutWord({ ...size, dpr: wordDpr }, compact, count)
     const { box, points } = layout
     const icon = layoutIcon(size, compact, count)
     const looseCount = Math.round(count * particles.looseShare)
@@ -198,7 +200,7 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
     texture.generateMipmaps = false
     texture.minFilter = THREE.LinearFilter
     return { ...layout, icon, geometry, texture, looseCount }
-  }, [fontReady, size, dpr, compact, count])
+  }, [fontReady, size, wordDpr, compact, count])
 
   useEffect(
     () => () => {
@@ -228,14 +230,17 @@ export function BrandWord({ play, skipIntro, onFormed }: Props) {
     group.current.scale.setScalar(
       (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / size.height,
     )
-    dust.uniforms.uPixelRatio.value = dpr
     dust.uniforms.uUnit.value = size.height / 100
     dust.uniforms.uRange.value.set(word.bottom, word.top)
     dust.uniforms.uIconRange.value.set(word.icon.bottom, word.icon.top)
     text.map = word.texture
     text.needsUpdate = true
     if (finished.current) word.geometry.setDrawRange(0, word.looseCount)
-  }, [word, camera, size, dpr, dust, text])
+  }, [word, camera, size, dust, text])
+
+  useLayoutEffect(() => {
+    dust.uniforms.uPixelRatio.value = dpr
+  }, [dust, dpr])
 
   const ready = word !== null
   const geometry = useRef(word)

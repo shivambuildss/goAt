@@ -2,6 +2,7 @@ import { PerformanceMonitor, useProgress } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { quality } from '../config'
+import { useIsCompact } from '../lib/useMediaQuery'
 import { BrandWord } from './BrandWord'
 import { Headphone } from './Headphone'
 import { ModelRig } from './ModelRig'
@@ -35,7 +36,8 @@ export default function Scene({ ready, active, skipIntro, onReady, onProgress, o
   const handleSettled = useCallback(() => setSettled(true), [])
   // Sharpness adapts: starts high, steps down on devices that cannot keep up
   const [sharpness, setSharpness] = useState(1)
-  const { min, max } = quality.pixelRatio
+  const { min, max: desktopMax, mobileMax } = quality.pixelRatio
+  const max = useIsCompact() ? mobileMax : desktopMax
   const progress = useProgress((s) => s.progress)
   useEffect(() => onProgress(progress / 100), [progress, onProgress])
 

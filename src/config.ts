@@ -79,7 +79,7 @@ export const model = {
 
 /** Rendering sharpness. It drops towards `min` when a device runs below the first fps value. */
 export const quality = {
-  pixelRatio: { min: 1, max: 1.75 },
+  pixelRatio: { min: 1, max: 1.75, mobileMax: 1.5 },
   fps: [40, 200] as [number, number],
 }
 
@@ -95,7 +95,7 @@ export const knit = {
   fibresPerUnit: 48,
   heather: 1.15,
   /** Loose fibres standing up from the surface. More layers look softer but cost speed. */
-  fuzz: { layers: 4, length: 0.013, perUnit: 60, opacity: 0.5 },
+  fuzz: { layers: { desktop: 4, mobile: 2 }, length: 0.013, perUnit: 60, opacity: 0.5 },
 }
 
 /** Hairlines on the metal parts. */
@@ -125,9 +125,9 @@ export const poses = {
 /** How the whole page scrolls. */
 export const scrolling = {
   /** Distance per wheel tick. 1 = normal, higher = more sensitive. */
-  sensitivity: 1.3,
+  sensitivity: 1.2,
   /** How quickly the page catches up with the wheel. 0.1 = soft, 1 = instant. */
-  response: 0.14,
+  response: 0.11,
 }
 
 /** float.resumeAfter: seconds without scrolling before floating starts again */
@@ -217,17 +217,17 @@ export interface StoryStep {
 export const story = {
   /** Scroll distances, in screen heights. */
   scroll: {
-    heroFade: 0.35,
+    heroFade: 0.45,
     /** moving from one pose to the next */
-    travel: 0.55,
+    travel: 0.8,
     /** pose and text stand still */
-    hold: 0.35,
+    hold: 0.4,
     /** last text fades before the page moves on */
-    outro: 0.2,
-    /** Seconds the scene trails behind the scrollbar. */
-    smoothing: 0.07,
+    outro: 0.25,
+    /** Seconds the scene trails behind the scrollbar. It speeds up and slows down gently within this time. */
+    smoothing: 0.16,
     /** Fastest the story may play, in screen heights per second, however hard you scroll. */
-    maxSpeed: 4,
+    maxSpeed: 2.6,
   },
   /** Room kept between the model and the screen edge, in scene units. */
   edgeSpace: 1.25,
@@ -274,6 +274,8 @@ export const lifestyle = {
   /** \n starts a new line */
   headline: 'Lose\nthe noise.',
   video: '/media/lifestyle.mp4',
+  /** Lighter copy for upright phones: the same shot, cropped to the part they show. */
+  videoMobile: '/media/lifestyle-mobile.mp4',
   /** Shown until the video has loaded. Must be its first frame. */
   poster: '/media/lifestyle-poster.jpg',
   /** Scroll distances, in screen heights. The video has no autoplay: scrolling plays it, both ways. */

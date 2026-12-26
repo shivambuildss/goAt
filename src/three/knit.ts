@@ -97,8 +97,8 @@ export function addKnit(material: THREE.MeshPhysicalMaterial) {
  * Loose wool fibres: the fabric drawn again in thin layers, each a little further out
  * and see-through except where a fibre passes. Instance number = layer.
  */
-export function addFuzz(material: THREE.MeshStandardMaterial) {
-  const layers = knit.fuzz.layers.toFixed(1)
+export function addFuzz(material: THREE.MeshStandardMaterial, light: boolean) {
+  const layers = knit.fuzz.layers[light ? 'mobile' : 'desktop'].toFixed(1)
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${vertexDeclarations}\nvarying float vLayer;`)
@@ -134,5 +134,5 @@ export function addFuzz(material: THREE.MeshStandardMaterial) {
         }`,
       )
   }
-  material.customProgramCacheKey = () => 'fuzz'
+  material.customProgramCacheKey = () => `fuzz-${layers}`
 }

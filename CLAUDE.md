@@ -37,7 +37,9 @@ Use the latest mutually compatible versions. GSAP is the animation library here;
 - The brand word lives in the main canvas on layer 1, behind the headphone and hidden from the floor reflection. Particles and sharp text share one layout (`wordLayout.ts`).
 - Intro: particles form the goat icon, hold 0.8s, then morph into the word. The whole intro stays under 4 seconds (`particles.seconds`).
 - The icon shape lives in `src/lib/brandIcon.ts` (nav, footer, particles). `public/favicon.svg` is a copy: change both.
-- The color picker has its own small canvas (`PickerScene.tsx`). Both canvases stop drawing off screen.
+- The color picker has its own small canvas (`PickerScene.tsx`) on wide screens; compact screens fade between the `finish-*` images instead. Both canvases stop drawing off screen.
+- Shapes are built once and shared by both canvases (`sharedModel` in `Headphone.tsx`). Compact screens get the light model: half the triangles (`thin`), 2 fibre layers, pixel ratio up to 1.5.
+- Nothing may be rebuilt when the pixel ratio drops during scrolling.
 - `feature-*`, `card-*` and `finish-*` WebP files in `public/media` are renders of this model with a transparent background (`card-battery` is a still from the user's video). Re-render them if the model changes.
 - No remote HDRIs: lighting is built from Lightformers.
 - Do not set React state inside `useFrame`; mutate refs.
@@ -48,6 +50,9 @@ Use the latest mutually compatible versions. GSAP is the animation library here;
 - The scroll story is one timeline in `src/lib/useStory.ts`. It writes `storyState`; the scene reads it each frame. The canvas is pinned with CSS sticky. Do not add other scroll-driven values for the 3D scene outside it.
 - Other pinned sections (`Lifestyle.tsx`) use their own timeline with the shared `src/lib/followScroll.ts`.
 - `lifestyle.mp4` never autoplays: scroll position sets its time. It is 48 fps with a key frame every 4 frames, so seeking stays smooth. Its poster must be its first frame.
+- `followScroll.ts` is a soft spring: motion must start and stop gently. To make the story quicker, lower `smoothing` or `travel` a little; never replace the spring with a plain lerp.
+- Upright phones load `lifestyle-mobile.mp4`, a crop of `lifestyle.mp4` with the same framing. Replace both together.
+- Avoid CSS masks on large moving elements; paint a gradient over them instead.
 - Entrances: mark elements `data-rise` and call `useReveal(root)`. The slider timer and slide moves are CSS.
 - Wheel sensitivity lives in `scrolling` in config; story speed in `story.scroll`.
 - Never import three.js into files used by the page shell; the 3D scene is a separate, lazy chunk.

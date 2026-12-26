@@ -85,7 +85,13 @@ export function Features() {
                     loading="lazy"
                     decoding="async"
                     draggable={false}
-                    className={`absolute right-0 bottom-0 h-[62%] w-auto max-w-none origin-bottom-right transition-transform duration-1200 ease-out max-md:[mask-image:linear-gradient(transparent,#000_38%)] md:h-full ${current ? 'scale-100' : 'scale-112'}`}
+                    className={`absolute right-0 bottom-0 h-[62%] w-auto max-w-none origin-bottom-right transition-transform duration-1200 ease-out md:h-full ${current ? 'scale-100' : 'scale-112'}`}
+                  />
+                  {/* On phones the picture fades out under the text. Painted over it: a mask is slow there. */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-[37%] h-[25%] md:hidden"
+                    style={{ background: `linear-gradient(${item.background}, transparent)` }}
                   />
                   <p
                     className={`absolute inset-x-7 top-8 max-w-[17ch] text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.12] font-semibold tracking-[-0.03em] transition-[opacity,translate] duration-700 ease-out md:inset-x-auto md:top-1/2 md:left-12 md:-translate-y-1/2 ${current ? 'translate-x-0 opacity-100 delay-300' : 'translate-x-8 opacity-0'}`}
