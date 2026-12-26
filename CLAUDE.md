@@ -1,0 +1,50 @@
+# goAt product site
+
+Premium one-page 3D website for a fictional headphone brand. See `PLAN.md` for the phases.
+
+## Stack
+
+Vite, React, TypeScript, Three.js, React Three Fiber, drei, GSAP ScrollTrigger, Lenis, Tailwind CSS. No backend.
+Use the latest mutually compatible versions. GSAP is the animation library here; do not add another.
+
+## Workflow
+
+- Build one phase at a time, in the order in `PLAN.md`.
+- After each phase: run `npm run build`, fix all type and console errors, start the dev server, list exactly what to check, then STOP until the user says "next".
+- Do not start work from a later phase early.
+
+## Content rules
+
+- All copy, colors, prices and model poses live in `src/config.ts`. Never hard-code them in components.
+- Use original copy and design. Never copy an existing brand's logo, text or assets.
+- Very little copy. Short headlines.
+- Missing media gets a neat placeholder. List every file the user must supply, with name and size.
+
+## Design rules
+
+- Pure black background, white and grey text, one blue accent used for buttons and focus rings.
+- Large, tight sans-serif headlines (Geist). Generous spacing. Rounded dark cards.
+- Cinematic studio lighting with soft highlights on metal.
+- Icons are SVG, never emoji.
+
+## 3D rules
+
+- The model is `/public/models/headphone.glb`. If it is missing or fails to load, use the placeholder in `src/three/placeholder.ts`.
+- Four recolorable parts: `headband`, `cushions`, `cups`, `rods`. Rods stay chrome.
+- Map real GLB material names in `model.materialNames` in the config. Nothing else should need to change.
+- Every model goes through `fitModel` (auto-center, auto-scale).
+- No remote HDRIs: lighting is built from Lightformers.
+- Do not set React state inside `useFrame`; mutate refs.
+
+## Motion rules
+
+- Lenis and ScrollTrigger stay in sync through `src/lib/useSmoothScroll.ts`. Never start a second Lenis or rAF loop.
+- Use `useGSAP` so animations clean up. Animate transform and opacity only.
+- Scroll-driven motion must be smooth in both directions.
+- Respect `prefers-reduced-motion`: show the final state, no float, no Lenis.
+
+## Quality bar
+
+- Works from 360px wide. Touch targets at least 44px. Text contrast at least 4.5:1.
+- Everything reachable by keyboard with a visible focus ring.
+- No console errors.

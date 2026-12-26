@@ -1,0 +1,235 @@
+import * as THREE from 'three'
+import type { PartMaterials } from './materials'
+
+/* Placeholder headphone. Used only while the real GLB is missing. */
+
+type ProfilePoint = [x: number, radius: number, corner?: number]
+
+/** Rounds the corners of a polyline so bevels catch the light. */
+function roundProfile(points: ProfilePoint[], steps = 10) {
+  const out: THREE.Vector2[] = []
+  points.forEach(([x, y, corner = 0], i) => {
+    const p = new THREE.Vector2(x, y)
+    const prev = points[i - 1]
+    const next = points[i + 1]
+    if (!corner || !prev || !next) {
+      out.push(p)
+      return
+    }
+    const toPrev = new THREE.Vector2(prev[0], prev[1]).sub(p)
+    const toNext = new THREE.Vector2(next[0], next[1]).sub(p)
+    const r = Math.min(corner, toPrev.length() * 0.49, toNext.length() * 0.49)
+    const a = p.clone().add(toPrev.setLength(r))
+    const b = p.clone().add(toNext.setLength(r))
+    out.push(...new THREE.QuadraticBezierCurve(a, p, b).getPoints(steps))
+  })
+  return out
+}
+
+/** Point on a soft rounded-rectangle outline (superellipse). */
+function outline(angle: number, ry: number, rz: number, power = 2.5): [number, number] {
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const e = 2 / power
+  return [Math.sign(c) * Math.abs(c) ** e * ry, Math.sign(s) * Math.abs(s) ** e * rz]
+}
+
+/** Builds a mesh from rows of points. Columns wrap around. */
+function gridGeometry(rows: THREE.Vector3[][], uvScale: number, flatUv = false) {
+  const columns = rows[0].length
+  const positions: number[] = []
+  const uvs: number[] = []
+  const index: number[] = []
+  let travelled = 0
+
+  rows.forEach((row, i) => {
+    if (i > 0) travelled += row[0].distanceTo(rows[i - 1][0])
+    row.forEach((p, j) => {
+      positions.push(p.x, p.y, p.z)
+      if (flatUv) uvs.push(p.z * uvScale, p.y * uvScale)
+      // mirrored so the wrap-around column has no visible seam
+      const around = 1 - Math.abs((j / columns) * 2 - 1)
+      if (!flatUv) uvs.push(around * uvScale * 1.8, travelled * uvScale)
+      if (i === rows.length - 1) return
+      const k = (j + 1) % columns
+      const a = i * columns + j
+      const b = i * columns + k
+      index.push(a, b, a + columns, b, b + columns, a + columns)
+    })
+  })
+
+  // Make sure faces point outwards, whichever way the rows were built
+  let volume = 0
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  for (let i = 0; i < index.length; i += 3) {
+    a.fromArray(positions, index[i] * 3)
+    b.fromArray(positions, index[i + 1] * 3)
+    c.fromArray(positions, index[i + 2] * 3)
+    volume += a.dot(b.cross(c))
+  }
+  if (volume < 0) {
+    for (let i = 0; i < index.length; i += 3) {
+      ;[index[i], index[i + 1]] = [index[i + 1], index[i]]
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+const CUP = { ry: 0.6, rz: 0.49 }
+
+/** Lofts a side profile around the oval cup outline. Outer face is +x. */
+function loft(profile: ProfilePoint[], uvScale = 6, flatUv = false) {
+  const segments = 128
+  const rows = roundProfile(profile).map(({ x, y: radius }) =>
+    Array.from({ length: segments }, (_, j) => {
+      const [y, z] = outline((j / segments) * Math.PI * 2, CUP.ry, CUP.rz)
+      return new THREE.Vector3(x, y * radius, z * radius)
+    }),
+  )
+  return gridGeometry(rows, uvScale, flatUv)
+}
+
+/** Sweeps a rounded bar over the head along an elliptical arc. */
+function arch(options: {
+  rx: number
+  ry: number
+  from: number
+  to: number
+  width: (t: number) => number
+  thickness: number
+  uvScale?: number
+}) {
+  const { rx, ry, from, to, width, thickness, uvScale = 6 } = options
+  const steps = 120
+  const around = 48
+  const rows: THREE.Vector3[][] = []
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const angle = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(from, to, t))
+    const center = new THREE.Vector3(Math.cos(angle) * rx, Math.sin(angle) * ry, 0)
+    const normal = new THREE.Vector3(Math.cos(angle) / rx, Math.sin(angle) / ry, 0).normalize()
+    // round off both ends
+    const edge = Math.min(1, Math.min(t, 1 - t) / 0.035)
+    const cap = Math.sqrt(1 - (1 - edge) ** 2)
+    rows.push(
+      Array.from({ length: around }, (_, j) => {
+        const [n, z] = outline((j / around) * Math.PI * 2, thickness * cap, width(t) * cap, 3)
+        return center.clone().addScaledVector(normal, n).setZ(z)
+      }),
+    )
+  }
+  return gridGeometry(rows, uvScale)
+}
+
+export function createPlaceholder(materials: PartMaterials) {
+  const [headband] = materials.headband
+  const [cushions] = materials.cushions
+  const [cups] = materials.cups
+  const [rods] = materials.rods
+
+  const root = new THREE.Group()
+  root.name = 'placeholder-headphone'
+  const add = (
+    parent: THREE.Object3D,
+    name: string,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+  ) => {
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.name = name
+    parent.add(mesh)
+    return mesh
+  }
+
+  const bulge = (min: number, max: number) => (t: number) =>
+    min + (max - min) * Math.sin(t * Math.PI) ** 1.5
+
+  add(
+    root,
+    'headband',
+    arch({ rx: 0.99, ry: 1.02, from: 10, to: 170, width: bulge(0.11, 0.2), thickness: 0.034 }),
+    headband,
+  )
+  add(
+    root,
+    'headband-pad',
+    arch({ rx: 0.925, ry: 0.945, from: 38, to: 142, width: bulge(0.1, 0.175), thickness: 0.052 }),
+    cushions,
+  )
+
+  const cupGeometry = loft([
+    [-0.15, 0],
+    [-0.15, 0.93, 0.02],
+    [-0.11, 1, 0.04],
+    [0.05, 1, 0.09],
+    [0.16, 0.82, 0.07],
+    [0.165, 0.64, 0.012],
+    [0.14, 0.6, 0.012],
+    // shallow dome, so the face reflects as one soft gradient
+    ...[0.5, 0.4, 0.3, 0.2, 0.1, 0].map(
+      (s): ProfilePoint => [0.14 + 0.028 * (1 - (s / 0.6) ** 2), s],
+    ),
+  ])
+  const cushionGeometry = loft([
+    [-0.17, 0.54],
+    [-0.34, 0.58, 0.08],
+    [-0.4, 0.77, 0.12],
+    [-0.35, 0.99, 0.12],
+    [-0.13, 0.95, 0.04],
+    [-0.12, 0.8],
+  ])
+  // Speaker mesh, with a flat pattern so it does not pinch in the middle
+  const speakerGeometry = loft([[-0.2, 0], [-0.2, 0.3], [-0.2, 0.64]], 9, true)
+  const ring = new THREE.CatmullRomCurve3(
+    Array.from({ length: 96 }, (_, i) => {
+      const [y, z] = outline((i / 96) * Math.PI * 2, CUP.ry * 0.622, CUP.rz * 0.622)
+      return new THREE.Vector3(0.15, y, z)
+    }),
+    true,
+  )
+  const ringGeometry = new THREE.TubeGeometry(ring, 192, 0.011, 12, true)
+
+  // Twin rods that slide out of the band and into the cup
+  const rodPath = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.905, 0.42, 0),
+    new THREE.Vector3(0.968, 0.2, 0),
+    new THREE.Vector3(0.982, 0, 0),
+    new THREE.Vector3(0.965, -0.2, 0),
+  ])
+  const rodGeometry = new THREE.TubeGeometry(rodPath, 40, 0.021, 20)
+  const dialGeometry = new THREE.LatheGeometry(
+    roundProfile([
+      [0, 0.09],
+      [0.06, 0.09, 0.014],
+      [0.06, 0],
+    ]),
+    40,
+  )
+
+  for (const side of [1, -1]) {
+    const half = new THREE.Group()
+    half.name = side === 1 ? 'right' : 'left'
+    if (side === -1) half.rotation.y = Math.PI
+
+    const cup = new THREE.Group()
+    cup.position.set(0.96, -0.6, 0)
+    cup.rotation.z = THREE.MathUtils.degToRad(4)
+    add(cup, 'cup', cupGeometry, cups)
+    add(cup, 'cushion', cushionGeometry, cushions)
+    add(cup, 'speaker', speakerGeometry, cushions)
+    add(cup, 'cup-ring', ringGeometry, rods)
+    half.add(cup)
+
+    for (const z of [-0.055, 0.055]) add(half, 'rod', rodGeometry, rods).position.z = z
+    if (side === 1) add(cup, 'dial', dialGeometry, rods).position.set(-0.02, 0.54, -0.27)
+    root.add(half)
+  }
+
+  return root
+}
